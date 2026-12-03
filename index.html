@@ -1,0 +1,3116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wagon R • DriveOS Infotainment</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background-color: #0b0d12;
+      color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #canvas-container {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+
+    /* ==========================================
+       DRIVEOS BOOT SCREEN (PHONE / CAR POWER ON)
+    ========================================== */
+    .boot-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: #050608;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.8s;
+    }
+
+    .boot-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .boot-emblem-wrap {
+      position: relative;
+      width: 110px;
+      height: 110px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+
+    .boot-glow-ring {
+      position: absolute;
+      inset: -12px;
+      border-radius: 50%;
+      border: 2px solid rgba(59, 130, 246, 0.2);
+      animation: bootRingPulse 2.4s infinite ease-in-out;
+    }
+
+    @keyframes bootRingPulse {
+      0%, 100% { transform: scale(0.96); opacity: 0.3; border-color: rgba(59, 130, 246, 0.2); }
+      50% { transform: scale(1.06); opacity: 0.85; border-color: rgba(96, 165, 250, 0.7); box-shadow: 0 0 35px rgba(59, 130, 246, 0.35); }
+    }
+
+    .boot-logo-box {
+      width: 84px;
+      height: 84px;
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      animation: logoFloat 3s infinite ease-in-out alternate;
+    }
+
+    @keyframes logoFloat {
+      from { transform: translateY(0); }
+      to { transform: translateY(-4px); }
+    }
+
+    .boot-logo-box svg {
+      width: 44px;
+      height: 44px;
+      color: #60a5fa;
+      filter: drop-shadow(0 0 10px rgba(96, 165, 250, 0.6));
+    }
+
+    .boot-title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: 3.5px;
+      color: #ffffff;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: bootTextIn 0.8s 0.3s forwards cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .boot-subtitle {
+      font-size: 12px;
+      color: #71717a;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 42px;
+      opacity: 0;
+      transform: translateY(10px);
+      animation: bootTextIn 0.8s 0.45s forwards cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes bootTextIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .boot-progress-container {
+      width: 260px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+      opacity: 0;
+      animation: bootTextIn 0.8s 0.6s forwards;
+    }
+
+    .boot-bar-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .boot-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6, #60a5fa, #93c5fd);
+      border-radius: 999px;
+      box-shadow: 0 0 16px rgba(59, 130, 246, 0.7);
+      transition: width 0.1s linear;
+    }
+
+    .boot-status-text {
+      font-size: 11.5px;
+      color: #94a3b8;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.6px;
+      height: 16px;
+    }
+
+    .boot-ignition-btn {
+      margin-top: 36px;
+      background: rgba(59, 130, 246, 0.18);
+      border: 1px solid rgba(96, 165, 250, 0.38);
+      color: #dbeafe;
+      padding: 12px 24px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 650;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 25px rgba(59, 130, 246, 0.25);
+    }
+
+    .boot-ignition-btn:hover {
+      background: rgba(59, 130, 246, 0.32);
+      transform: translateY(-2px);
+    }
+
+    /* Main UI Elements */
+    .app-main-ui {
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      pointer-events: none;
+    }
+    .app-main-ui.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Left Tesla-Style Telemetry Sidebar */
+    .left-panel {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 290px;
+      height: 100%;
+      z-index: 10;
+      background: linear-gradient(90deg, rgba(13, 15, 20, 0.94) 65%, rgba(13, 15, 20, 0) 100%);
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .pointer-auto {
+      pointer-events: auto;
+    }
+
+    .status-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: #a1a1aa;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 14px;
+    }
+
+    .conn-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: #34d399;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 8px #34d399;
+    }
+
+    .speed-block {
+      margin-top: 24px;
+    }
+
+    .speed-val {
+      font-size: 72px;
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed-unit-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .speed-unit {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: #71717a;
+    }
+
+    .unit-pill-btn {
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      color: #93c5fd;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .unit-pill-btn:hover {
+      background: rgba(59, 130, 246, 0.3);
+      color: #ffffff;
+    }
+
+    .drive-modes {
+      display: flex;
+      gap: 18px;
+      margin-top: 24px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #52525b;
+    }
+
+    .drive-modes span {
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .drive-modes span.active {
+      color: #ffffff;
+    }
+
+    .drive-modes span.active-auto {
+      color: #3b82f6;
+      text-shadow: 0 0 12px rgba(59, 130, 246, 0.6);
+    }
+
+    .sensor-grid {
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .sensor-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .sensor-label {
+      font-size: 11px;
+      color: #71717a;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .sensor-dist {
+      font-size: 18px;
+      font-weight: 600;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .battery-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.04);
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .battery-bar {
+      width: 42px;
+      height: 18px;
+      border: 1.5px solid #a1a1aa;
+      border-radius: 4px;
+      padding: 2px;
+      display: flex;
+      align-items: center;
+    }
+
+    .battery-fill {
+      height: 100%;
+      width: 84%;
+      background: #10b981;
+      border-radius: 2px;
+    }
+
+    .fsd-pill {
+      position: absolute;
+      top: 24px;
+      left: 55%;
+      transform: translateX(-50%);
+      z-index: 10;
+      background: rgba(20, 22, 28, 0.68);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 10px 22px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    .steering-icon {
+      width: 20px;
+      height: 20px;
+      border: 2.5px solid #3b82f6;
+      border-radius: 50%;
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+    }
+
+    .bottom-dock {
+      position: absolute;
+      bottom: 24px;
+      left: 55%;
+      transform: translateX(-50%);
+      z-index: 10;
+      background: rgba(20, 22, 28, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      padding: 10px 18px;
+      border-radius: 18px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .dock-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: none;
+      color: #e4e4e7;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      white-space: nowrap;
+      min-height: 44px;
+    }
+
+    .dock-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .dock-btn.active {
+      background: #2563eb;
+      color: white;
+    }
+
+    .model-load-input { display: none; }
+    .model-load-btn {
+      background: rgba(59, 130, 246, 0.22);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+      color: #dbeafe;
+      padding: 11px 16px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+      min-height: 42px;
+    }
+    .model-load-btn:hover {
+      background: rgba(59, 130, 246, 0.34);
+    }
+
+    .estop-btn {
+      background: #dc2626;
+      color: white;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      box-shadow: 0 0 15px rgba(220, 38, 38, 0.4);
+      white-space: nowrap;
+      min-height: 44px;
+      transition: all 0.18s;
+    }
+
+    .estop-btn:hover {
+      background: #ef4444;
+      transform: translateY(-1px);
+    }
+
+    .settings-camera-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .settings-camera-bar button {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.07);
+      color: #f4f4f5;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      min-width: 44px;
+      min-height: 42px;
+      transition: all 0.15s;
+    }
+    .settings-camera-bar button:hover:not(:disabled) {
+      background: rgba(59, 130, 246, 0.24);
+    }
+    .settings-camera-bar button:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+    .settings-camera-bar button.locked {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.48);
+      color: #fbbf24;
+    }
+    .settings-camera-bar button.active-free {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.4);
+      color: #6ee7b7;
+    }
+
+    .model-loading {
+      position: absolute;
+      left: 55%;
+      top: 84px;
+      transform: translateX(-50%);
+      z-index: 15;
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: rgba(18, 20, 26, 0.72);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #e5e7eb;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+    }
+    .model-loading.show { display: flex; }
+    .loading-orb {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #60a5fa;
+      box-shadow: 0 0 18px #3b82f6;
+      animation: loadPulse 0.8s ease-in-out infinite alternate;
+    }
+    @keyframes loadPulse {
+      from { transform: scale(0.65); opacity: 0.55; }
+      to { transform: scale(1.25); opacity: 1; }
+    }
+
+    .settings-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f4f4f5;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .settings-btn:hover {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: rgba(96, 165, 250, 0.5);
+      transform: translateY(-1px);
+    }
+
+    /* Transparent Pop-Up Settings Overlay */
+    .settings-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9999;
+      background: rgba(0, 0, 0, 0.28);
+      display: none;
+      align-items: stretch;
+      justify-content: flex-start;
+      padding: 16px;
+    }
+    .settings-overlay.open { display: flex; }
+
+    .settings-panel {
+      width: 460px;
+      max-width: calc(100vw - 32px);
+      height: 100%;
+      max-height: calc(100vh - 32px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: rgba(14, 17, 24, 0.78);
+      backdrop-filter: blur(28px) saturate(165%);
+      -webkit-backdrop-filter: blur(28px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 22px;
+      box-shadow: 20px 0 64px rgba(0, 0, 0, 0.65);
+      color: #f4f4f5;
+      animation: drawerSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes drawerSlideIn {
+      from { transform: translateX(-28px) scale(0.98); opacity: 0; }
+      to { transform: translateX(0) scale(1); opacity: 1; }
+    }
+
+    /* Sticky Header & Category Tabs */
+    .settings-header-wrap {
+      padding: 18px 20px 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      flex-shrink: 0;
+    }
+    .settings-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .settings-title-group {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+    .settings-title-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    }
+    .settings-head h2 {
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      line-height: 1.2;
+    }
+    .settings-subtitle {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .settings-close {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.07);
+      color: #ffffff;
+      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+    .settings-close:hover {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: rgba(248, 113, 113, 0.45);
+    }
+
+    /* Segmented Category Nav */
+    .settings-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+      background: rgba(0, 0, 0, 0.32);
+      padding: 4px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .settings-tab-btn {
+      border: 0;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 8px 6px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .settings-tab-btn:hover {
+      color: #f1f5f9;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .settings-tab-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4);
+    }
+
+    /* Scrollable Body & Modular Cards */
+    .settings-body {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .settings-tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeTab 0.2s ease;
+    }
+    .settings-tab-pane.active {
+      display: flex;
+    }
+    @keyframes fadeTab {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .settings-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 15px;
+      padding: 14px 15px;
+    }
+    .settings-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .settings-card h3 {
+      font-size: 11px;
+      font-weight: 700;
+      color: #60a5fa;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    /* Inputs, Pills & Buttons inside Settings */
+    .clock-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .clock-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #cbd5e1;
+    }
+    .clock-input, .clock-select {
+      width: 100%;
+      height: 36px;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      color: #ffffff;
+      padding: 0 10px;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .clock-input:focus, .clock-select:focus {
+      border-color: #60a5fa;
+    }
+    .clock-select option {
+      background: #141720;
+      color: #f4f4f5;
+    }
+
+    .pill-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .seg-pill-box {
+      display: inline-flex;
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg-btn {
+      background: transparent;
+      border: 0;
+      color: #cbd5e1;
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .seg-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .seg-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.4);
+    }
+
+    .action-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .action-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .settings-pill-btn {
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(255, 255, 255, 0.07);
+      color: #f4f4f5;
+      font-size: 12px;
+      font-weight: 650;
+      padding: 0 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .settings-pill-btn:hover {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: rgba(96, 165, 250, 0.45);
+    }
+    .settings-pill-btn.active,
+    .settings-pill-btn.primary {
+      background: #2563eb;
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+
+    /* Clean Sliders & Value Badges */
+    .setting-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 8px;
+      margin: 11px 0;
+      font-size: 12px;
+      color: #e2e8f0;
+    }
+    .setting-row:first-of-type { margin-top: 2px; }
+    .setting-row:last-of-type { margin-bottom: 2px; }
+    .setting-row output {
+      background: rgba(37, 99, 235, 0.18);
+      border: 1px solid rgba(96, 165, 250, 0.28);
+      color: #93c5fd;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .setting-row input[type=range] {
+      grid-column: 1 / -1;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      accent-color: #3b82f6;
+      cursor: pointer;
+      margin-top: 2px;
+    }
+
+    /* Light Cards */
+    .light-group-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .light-card {
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 11px;
+    }
+    .light-card h4 {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-bottom: 10px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .light-dot-front {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #93c5fd;
+      box-shadow: 0 0 8px #60a5fa;
+    }
+    .light-dot-rear {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f87171;
+      box-shadow: 0 0 8px #ef4444;
+    }
+
+    /* Toggle Switch List */
+    .setting-toggles {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toggle-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .toggle-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .toggle-item input {
+      accent-color: #2563eb;
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+    }
+
+    .settings-hint {
+      font-size: 11px;
+      color: #94a3b8;
+      line-height: 1.45;
+      margin-top: 9px;
+      padding: 8px 10px;
+      background: rgba(0, 0, 0, 0.24);
+      border-radius: 8px;
+    }
+
+    /* Sticky Footer */
+    .settings-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: rgba(255, 255, 255, 0.02);
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      flex-shrink: 0;
+    }
+    .settings-actions button {
+      flex: 1;
+      height: 40px;
+      border: 0;
+      border-radius: 11px;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: 650;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .settings-actions button:hover {
+      background: #3b82f6;
+    }
+    .settings-actions .secondary {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e4e4e7;
+    }
+    .settings-actions .secondary:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    /* Vehicle position control — centered frosted-glass popup */
+    .vehicle-ctrl-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9998;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(3, 6, 12, 0.22);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+    .vehicle-ctrl-overlay.open { display: flex; }
+
+    .vehicle-ctrl-card {
+      width: min(520px, calc(100vw - 36px));
+      max-height: min(540px, calc(100vh - 40px));
+      overflow: auto;
+      padding: 22px;
+      color: #f4f7ff;
+      background: rgba(17, 22, 33, 0.58);
+      backdrop-filter: blur(34px) saturate(175%);
+      -webkit-backdrop-filter: blur(34px) saturate(175%);
+      border: 1px solid rgba(255, 255, 255, 0.17);
+      border-radius: 22px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.09);
+      animation: panelUpIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .vehicle-ctrl-card .settings-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px !important;
+      padding-bottom: 15px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+    }
+    .vehicle-ctrl-card .settings-head h2 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.35px;
+    }
+    .vehicle-ctrl-card .settings-close {
+      flex: 0 0 36px;
+      width: 36px;
+      height: 36px;
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.13);
+    }
+    .vehicle-ctrl-card .ctrl-grid-2 { display: block; margin: 0; }
+    .vehicle-ctrl-card .ctrl-box {
+      padding: 18px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.105);
+      border-radius: 16px;
+    }
+    .vehicle-ctrl-card .ctrl-box-title {
+      margin-bottom: 18px;
+      color: #83b7ff;
+      font-size: 11px;
+      letter-spacing: 1.25px;
+    }
+    .vehicle-ctrl-card .setting-row {
+      margin: 18px 0;
+      font-size: 13px;
+      gap: 12px;
+    }
+    .vehicle-ctrl-card .setting-row output {
+      min-width: 64px;
+      text-align: center;
+      padding: 5px 9px;
+      border-radius: 8px;
+    }
+    .vehicle-ctrl-card .setting-row input[type=range] {
+      height: 6px;
+      margin-top: 7px;
+    }
+    .vehicle-ctrl-card .nudge-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .vehicle-ctrl-card .nudge-btn {
+      min-height: 42px;
+      padding: 8px 6px;
+      background: rgba(255, 255, 255, 0.075);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      font-size: 12px;
+    }
+    .vehicle-ctrl-card .nudge-btn:hover {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: rgba(96, 165, 250, 0.42);
+    }
+    .vehicle-ctrl-card .settings-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px !important;
+      padding: 14px 0 0 !important;
+      background: transparent !important;
+      border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+    }
+    .vehicle-ctrl-card .settings-actions button {
+      min-height: 44px;
+      border-radius: 11px;
+    }
+    .vehicle-ctrl-card .settings-actions .secondary {
+      background: rgba(255, 255, 255, 0.075);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+    }
+    @media (max-width: 600px) {
+      .vehicle-ctrl-overlay { padding: 12px; }
+      .vehicle-ctrl-card { padding: 17px; }
+      .vehicle-ctrl-card .nudge-row { grid-template-columns: repeat(2, 1fr); }
+      .vehicle-ctrl-card .settings-head h2 { font-size: 16px; }
+    }
+
+    /* Top-Right Transparent Music Player Card */
+    .music-card {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      width: 276px;
+      z-index: 10;
+      background: rgba(16, 18, 24, 0.62);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .music-card.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-10px);
+    }
+    .music-header {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      background: rgba(37, 99, 235, 0.16);
+      border: 1px solid rgba(96, 165, 250, 0.32);
+      border-radius: 12px;
+      padding: 9px 11px;
+      margin-bottom: 11px;
+    }
+    .music-disc {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    }
+    .music-disc svg {
+      width: 18px;
+      height: 18px;
+    }
+    .music-disc.playing svg {
+      animation: pulseDisc 1.6s ease-in-out infinite alternate;
+    }
+    @keyframes pulseDisc {
+      from { transform: scale(0.92); opacity: 0.85; }
+      to { transform: scale(1.08); opacity: 1; }
+    }
+    .music-track-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+    .music-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.2;
+    }
+    .music-artist {
+      font-size: 11px;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .music-progress-wrap {
+      margin-bottom: 11px;
+    }
+    .music-progress-bar {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .music-progress-fill {
+      height: 100%;
+      width: 38%;
+      background: #3b82f6;
+      border-radius: 999px;
+      transition: width 0.25s linear;
+    }
+    .music-time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #9ca3af;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+    .music-controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .music-ctrl-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e4e4e7;
+      border-radius: 9px;
+      height: 34px;
+      min-width: 36px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .music-ctrl-btn:hover {
+      background: rgba(59, 130, 246, 0.28);
+      border-color: rgba(96, 165, 250, 0.45);
+      transform: translateY(-1px);
+    }
+    .music-ctrl-btn:active {
+      transform: scale(0.94);
+    }
+    .music-ctrl-btn.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #ffffff;
+      flex: 1;
+    }
+    .music-queue-list {
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .music-queue-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      color: #a1a1aa;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .music-queue-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f4f4f5;
+    }
+    .music-queue-item.active {
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      font-weight: 600;
+    }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 999px; }
+
+    @media (max-width: 780px) {
+      .model-loading { left: 50%; top: 96px; }
+      .settings-panel { padding: 17px; }
+      .light-group-grid, .clock-grid, .ctrl-grid-2 { grid-template-columns: 1fr; }
+      .bottom-dock { left: 50%; bottom: 12px; max-width: 96vw; overflow-x: auto; }
+      .left-panel { width: 220px; padding: 18px 14px; }
+      .fsd-pill { left: 56%; top: 12px; padding: 8px 16px; font-size: 12px; }
+      .music-card { width: 215px; right: 12px; top: 64px; padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================
+       DRIVEOS BOOT SCREEN (POWER ON SEQUENCE)
+  ========================================== -->
+  <div class="boot-screen" id="boot-screen">
+    <div class="boot-emblem-wrap">
+      <div class="boot-glow-ring"></div>
+      <div class="boot-logo-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 17h14v-5l-2.2-5.2A2 2 0 0 0 15 5.5H9a2 2 0 0 0-1.8 1.3L5 12v5z"/>
+          <circle cx="7.5" cy="17.5" r="1.5"/>
+          <circle cx="16.5" cy="17.5" r="1.5"/>
+        </svg>
+      </div>
+    </div>
+    <div class="boot-title">DriveOS</div>
+    <div class="boot-subtitle">Wagon R Infotainment Kernel v4.2</div>
+
+    <div class="boot-progress-container">
+      <div class="boot-bar-track">
+        <div class="boot-bar-fill" id="boot-bar-fill"></div>
+      </div>
+      <div class="boot-status-text" id="boot-status-text">Initializing Secure Bootloader…</div>
+    </div>
+
+    <button class="boot-ignition-btn" id="boot-ignition-btn" onclick="startBootSequence()">
+      <span>Start Ignition Sequence</span>
+    </button>
+  </div>
+
+  <!-- 3D Viewport & Main Infotainment UI -->
+  <div class="app-main-ui" id="app-main-ui">
+    <div id="canvas-container"></div>
+
+    <!-- Top FSD Status Pill -->
+    <div class="fsd-pill">
+      <div class="steering-icon" id="fsd-ring"></div>
+      <span id="status-text">Wagon R • Live GPS & Media Mode</span>
+    </div>
+
+    <!-- Top-Right Transparent Music Player Card -->
+    <aside class="music-card" id="music-card" aria-label="Music Player">
+      <div class="music-header">
+        <div class="music-disc playing" id="music-disc">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
+          </svg>
+        </div>
+        <div class="music-track-info">
+          <div class="music-title" id="music-title">Midnight Highway</div>
+          <div class="music-artist" id="music-artist">DriveOS Spatial Audio</div>
+        </div>
+      </div>
+
+      <div class="music-progress-wrap">
+        <div class="music-progress-bar" id="music-progress-bar" onclick="seekMusic(event)">
+          <div class="music-progress-fill" id="music-progress-fill"></div>
+        </div>
+        <div class="music-time-row">
+          <span id="music-elapsed">1:18</span>
+          <span id="music-duration">3:24</span>
+        </div>
+      </div>
+
+      <div class="music-controls-row">
+        <button class="music-ctrl-btn" onclick="prevTrack()" title="Previous Track">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button class="music-ctrl-btn primary" id="music-play-btn" onclick="toggleMusicPlay()">Pause</button>
+        <button class="music-ctrl-btn" onclick="nextTrack()" title="Next Track">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M16 18h2V6h-2zM6 18l8.5-6L6 6z"/></svg>
+        </button>
+        <button class="music-ctrl-btn" onclick="document.getElementById('audio-file-input').click()" title="Load Local Audio">Load</button>
+      </div>
+      <input type="file" id="audio-file-input" accept="audio/*" style="display:none" onchange="loadLocalAudio(this.files[0])">
+
+      <div class="music-queue-list" id="music-queue-list"></div>
+    </aside>
+
+    <div class="model-loading" id="model-loading">
+      <span class="loading-orb"></span>
+      <span id="model-loading-text">Preparing 3D vehicle…</span>
+    </div>
+
+    <!-- Left Vehicle Telemetry HUD -->
+    <div class="left-panel">
+      <div>
+        <div class="status-header">
+          <div class="conn-badge">
+            <div class="dot" id="conn-dot"></div>
+            <span id="conn-text">REAL GPS</span>
+          </div>
+          <span id="clock">12:00 PM</span>
+        </div>
+
+        <div class="speed-block">
+          <div class="speed-val" id="speed-val">0.0</div>
+          <div class="speed-unit-row pointer-auto">
+            <div class="speed-unit" id="speed-unit-label">METERS / SEC</div>
+            <button class="unit-pill-btn" id="speed-unit-toggle" onclick="toggleSpeedUnit()" title="Switch between m/s and km/h">m/s ↔ km/h</button>
+          </div>
+        </div>
+
+        <div class="drive-modes pointer-auto">
+          <span id="mode-P" onclick="setMode('PARK')">P</span>
+          <span id="mode-M" onclick="setMode('MANUAL')">MAN</span>
+          <span id="mode-A" class="active-auto" onclick="setMode('AUTO')">AUTO</span>
+          <span id="mode-R" onclick="setMode('RTH')">RTH</span>
+        </div>
+
+        <div class="sensor-grid">
+          <div class="sensor-card">
+            <div class="sensor-label">GPS Heading</div>
+            <div class="sensor-dist" id="dist-front">0°</div>
+          </div>
+          <div class="sensor-card">
+            <div class="sensor-label">GPS Accuracy</div>
+            <div class="sensor-dist" id="dist-rear">-- m</div>
+          </div>
+          <div class="sensor-card">
+            <div class="sensor-label">GPS Fix</div>
+            <div class="sensor-dist" id="dist-left">WAIT</div>
+          </div>
+          <div class="sensor-card">
+            <div class="sensor-label">Audio</div>
+            <div class="sensor-dist" id="dist-right">PLAY</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="battery-box">
+        <div>
+          <div style="font-size: 11px; color: #71717a;">BATTERY</div>
+          <div style="font-size: 16px; font-weight: 700;" id="batt-text">84% • 12.4V</div>
+        </div>
+        <div class="battery-bar">
+          <div class="battery-fill" id="batt-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Control Dock -->
+    <div class="bottom-dock">
+      <button class="dock-btn" onclick="resetCamera()">Reset View</button>
+      <button class="dock-btn" id="veh-ctrl-btn" onclick="toggleVehicleControls()">Car Controls</button>
+      <button class="dock-btn active" id="lights-btn" onclick="toggleHeadlights()">Headlights</button>
+      <button class="settings-btn" onclick="openSettings()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>Settings</span>
+      </button>
+      <button class="estop-btn" onclick="triggerEstop()">E-STOP</button>
+    </div>
+
+    <!-- Centered Car Position Controls -->
+    <div class="vehicle-ctrl-overlay" id="vehicle-ctrl-overlay" onclick="if(event.target===this)closeVehicleControls()">
+      <div class="vehicle-ctrl-card" role="dialog" aria-modal="true" aria-label="Car position controls">
+        <div class="settings-head">
+          <div>
+            <h2>Car Position</h2>
+            <div class="settings-subtitle">Adjust the vehicle position in the 3D scene</div>
+          </div>
+          <button class="settings-close" onclick="closeVehicleControls()" aria-label="Close car position controls">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="ctrl-grid-2">
+          <div class="ctrl-box">
+            <div class="ctrl-box-title">Vehicle position · X / Y</div>
+            <div class="setting-row">
+              <label for="vc-car-x">Car X · Left / Right</label>
+              <output id="vc-car-x-val">0.0 m</output>
+              <input id="vc-car-x" type="range" min="-6.0" max="6.0" value="0.0" step="0.1">
+            </div>
+            <div class="setting-row">
+              <label for="vc-car-y">Car Y · Forward / Back</label>
+              <output id="vc-car-y-val">0.0 m</output>
+              <input id="vc-car-y" type="range" min="-8.0" max="8.0" value="0.0" step="0.1">
+            </div>
+            <div class="nudge-row">
+              <button class="nudge-btn" onclick="nudgeCarXY(-0.5, 0)">← X−</button>
+              <button class="nudge-btn" onclick="nudgeCarXY(0.5, 0)">X+ →</button>
+              <button class="nudge-btn" onclick="nudgeCarXY(0, 0.5)">↑ Y+</button>
+              <button class="nudge-btn" onclick="nudgeCarXY(0, -0.5)">↓ Y−</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-actions">
+          <button class="secondary" onclick="resetCarPositionOnly()">Center Car</button>
+          <button onclick="closeVehicleControls()">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Frosted Glass Settings Modal -->
+    <div class="settings-overlay" id="settings-overlay" onclick="if(event.target===this)closeSettings()">
+      <section class="settings-panel" role="dialog" aria-modal="true" aria-label="Vehicle settings">
+        
+        <!-- Sticky Header + Category Tabs -->
+        <div class="settings-header-wrap">
+          <div class="settings-head">
+            <div class="settings-title-group">
+              <div class="settings-title-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </div>
+              <div>
+                <h2>Vehicle &amp; Display Settings</h2>
+                <div class="settings-subtitle">DriveOS • Wagon R Infotainment</div>
+              </div>
+            </div>
+            <button class="settings-close" onclick="closeSettings()" aria-label="Close settings">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <div class="settings-tabs" role="tablist">
+            <button type="button" class="settings-tab-btn active" onclick="switchSettingsTab('general', this)">General</button>
+            <button type="button" class="settings-tab-btn" onclick="switchSettingsTab('vehicle', this)">Vehicle</button>
+            <button type="button" class="settings-tab-btn" onclick="switchSettingsTab('lights', this)">Lights</button>
+            <button type="button" class="settings-tab-btn" onclick="switchSettingsTab('studio', this)">Camera &amp; UI</button>
+          </div>
+        </div>
+
+        <!-- Scrollable Tab Content -->
+        <div class="settings-body">
+
+          <!-- TAB 1: GENERAL (Clock, GPS, Media) -->
+          <div class="settings-tab-pane active" id="tab-general">
+            <div class="settings-card">
+              <div class="settings-card-header">
+                <h3>Clock, Time Zone &amp; Speed Unit</h3>
+              </div>
+              <div class="clock-grid">
+                <label class="clock-field">
+                  <span>Editable Clock Time</span>
+                  <input id="clock-time-input" class="clock-input" type="time" onchange="applyManualClockTime(this.value)">
+                </label>
+                <label class="clock-field">
+                  <span>Time Zone</span>
+                  <select id="clock-tz-select" class="clock-select" onchange="applyTimeZone(this.value)">
+                    <option value="local">Local System Time</option>
+                    <option value="Asia/Kolkata" selected>India (IST • UTC+5:30)</option>
+                    <option value="UTC">UTC (GMT+0)</option>
+                    <option value="America/New_York">New York (EST/EDT)</option>
+                    <option value="Europe/London">London (GMT/BST)</option>
+                    <option value="Asia/Tokyo">Tokyo (JST • UTC+9)</option>
+                  </select>
+                </label>
+              </div>
+              <div class="pill-row">
+                <div class="seg-pill-box">
+                  <button type="button" class="seg-btn active" id="fmt-12h-btn" onclick="setClockFormat(false)">12-Hour</button>
+                  <button type="button" class="seg-btn" id="fmt-24h-btn" onclick="setClockFormat(true)">24-Hour</button>
+                  <button type="button" class="seg-btn" onclick="syncClockToLiveNow()" title="Sync clock to live real-world time">Sync Live</button>
+                </div>
+                <div class="seg-pill-box">
+                  <button type="button" class="seg-btn active" id="unit-ms-btn" onclick="setSpeedUnit('ms')">m/s</button>
+                  <button type="button" class="seg-btn" id="unit-kmh-btn" onclick="setSpeedUnit('kmh')">km/h</button>
+                </div>
+              </div>
+              <div class="settings-hint" id="clock-mode-hint">Live ticking clock • Edit time to offset clock or tap Sync Live.</div>
+            </div>
+
+            <div class="settings-card">
+              <div class="settings-card-header">
+                <h3>Live GPS Speedometer &amp; System</h3>
+              </div>
+              <div class="action-grid-3">
+                <button class="settings-pill-btn primary" onclick="useLiveGPS()">Start Live GPS</button>
+                <button class="settings-pill-btn" onclick="document.getElementById('audio-file-input').click()">Load Audio</button>
+                <button class="settings-pill-btn" onclick="rebootDriveOS()">Reboot OS</button>
+              </div>
+              <div class="settings-hint" id="gps-status-badge">GPS active. Real-time vehicle speed is calculated directly from satellite telemetry.</div>
+            </div>
+          </div>
+
+          <!-- TAB 2: VEHICLE (3D Model & Position) -->
+          <div class="settings-tab-pane" id="tab-vehicle">
+            <div class="settings-card">
+              <div class="settings-card-header">
+                <h3>3D Vehicle Model &amp; Simulation</h3>
+              </div>
+              <div class="action-grid-3">
+                <button class="settings-pill-btn primary" onclick="document.getElementById('settings-model-file').click()">+ Wagon R GLB</button>
+                <button class="settings-pill-btn" id="sim-btn" onclick="toggleSim()">Simulation: OFF</button>
+                <button class="settings-pill-btn" onclick="replayOpeningAnimation()">Replay Intro</button>
+              </div>
+              <input id="settings-model-file" class="model-load-input" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json">
+              <div class="settings-hint">Simulation is off by default. Vehicle speed and wheel rotation respond directly to live GPS movement.</div>
+            </div>
+
+            <div class="settings-card">
+              <div class="settings-card-header">
+                <h3>Position, Scale &amp; Orientation</h3>
+              </div>
+              <div class="setting-row"><label for="car-pos-x">Car X position (Left / Right)</label><output id="car-pos-x-val">0.0 m</output><input id="car-pos-x" type="range" min="-6.0" max="6.0" value="0.0" step="0.1"></div>
+              <div class="setting-row"><label for="car-pos-y">Car Y position (Forward / Back)</label><output id="car-pos-y-val">0.0 m</output><input id="car-pos-y" type="range" min="-8.0" max="8.0" value="0.0" step="0.1"></div>
+              <div class="setting-row"><label for="car-scale">Vehicle size</label><output id="car-scale-val">100%</output><input id="car-scale" type="range" min="60" max="150" value="100" step="1"></div>
+              <div class="setting-row"><label for="car-rotation">Vehicle yaw offset</label><output id="car-rotation-val">0°</output><input id="car-rotation" type="range" min="-180" max="180" value="0" step="1"></div>
+            </div>
+          </div>
+
+          <!-- TAB 3: LIGHTS (Front & Rear Beam Calibration) -->
+          <div class="settings-tab-pane" id="tab-lights">
+            <div class="settings-card">
+              <div class="settings-card-header">
+                <h3>Front &amp; Rear Beam Calibration</h3>
+              </div>
+              <div class="light-group-grid">
+                <div class="light-card">
+                  <h4><span class="light-dot-front"></span> Front Headlights (+Z)</h4>
+                  <div class="setting-row"><label for="front-light-pos-x">Position X</label><output id="front-light-pos-x-val">0.00 m</output><input id="front-light-pos-x" type="range" min="-1.00" max="1.00" value="0.00" step="0.02"></div>
+                  <div class="setting-row"><label for="front-light-pos-y">Position Y</label><output id="front-light-pos-y-val">0.00 m</output><input id="front-light-pos-y" type="range" min="-1.20" max="1.20" value="0.00" step="0.02"></div>
+                  <div class="setting-row"><label for="front-light-height">Height</label><output id="front-light-height-val">0.68 m</output><input id="front-light-height" type="range" min="0.20" max="1.45" value="0.68" step="0.01"></div>
+                  <div class="setting-row"><label for="front-light-width">Width &amp; spread</label><output id="front-light-width-val">100%</output><input id="front-light-width" type="range" min="50" max="185" value="100" step="1"></div>
+                  <div class="setting-row"><label for="front-light-length">Beam reach</label><output id="front-light-length-val">2.4 m</output><input id="front-light-length" type="range" min="0.6" max="5.5" value="2.4" step="0.1"></div>
+                  <div class="setting-row"><label for="front-light-pitch">Pitch / angle</label><output id="front-light-pitch-val">-6°</output><input id="front-light-pitch" type="range" min="-25" max="20" value="-6" step="1"></div>
+                </div>
+                <div class="light-card">
+                  <h4><span class="light-dot-rear"></span> Rear Taillights (−Z)</h4>
+                  <div class="setting-row"><label for="rear-light-height">Height</label><output id="rear-light-height-val">0.76 m</output><input id="rear-light-height" type="range" min="0.20" max="1.45" value="0.76" step="0.01"></div>
+                  <div class="setting-row"><label for="rear-light-width">Width &amp; spread</label><output id="rear-light-width-val">100%</output><input id="rear-light-width" type="range" min="50" max="185" value="100" step="1"></div>
+                  <div class="setting-row"><label for="rear-light-length">Beam reach</label><output id="rear-light-length-val">1.6 m</output><input id="rear-light-length" type="range" min="0.4" max="4.5" value="1.6" step="0.1"></div>
+                  <div class="setting-row"><label for="rear-light-pitch">Pitch / angle</label><output id="rear-light-pitch-val">-4°</output><input id="rear-light-pitch" type="range" min="-25" max="20" value="-4" step="1"></div>
+                </div>
+              </div>
+              <div class="settings-hint">Adjust headlight X/Y position, height, lateral spacing/cone spread, beam reach, and vertical pitch.</div>
+            </div>
+          </div>
+
+          <!-- TAB 4: CAMERA & UI -->
+          <div class="settings-tab-pane" id="tab-studio">
+            <div class="settings-card">
+              <div class="settings-card-header">
+                <h3>3D Camera Orbit &amp; Zoom</h3>
+              </div>
+              <div class="settings-camera-bar" aria-label="3D view controls">
+                <button id="zoom-out-btn" onclick="zoomView(-0.8)" title="Zoom out">−</button>
+                <button id="zoom-in-btn" onclick="zoomView(0.8)" title="Zoom in">+</button>
+                <button id="zoom-lock-btn" class="locked" onclick="toggleZoomLock()" title="Lock or unlock camera zoom">Zoom: LOCKED</button>
+                <button id="rotation-lock-btn" class="active-free" onclick="toggleRotationLock()" title="Allow or lock 360° camera rotation">360° Rotate: ON</button>
+              </div>
+              <div class="setting-row"><label for="cam-zoom">Zoom / distance</label><output id="cam-zoom-val">5.8</output><input id="cam-zoom" type="range" min="3" max="18" value="5.8" step="0.1"></div>
+              <div class="setting-row"><label for="cam-angle">Horizontal angle</label><output id="cam-angle-val">35°</output><input id="cam-angle" type="range" min="-180" max="180" value="35" step="1"></div>
+              <div class="setting-row"><label for="cam-height">Vertical angle</label><output id="cam-height-val">20°</output><input id="cam-height" type="range" min="5" max="80" value="20" step="1"></div>
+              <div class="settings-hint">Drag anywhere on the home screen to orbit 360° around the Wagon R. Zoom lock and rotation lock are managed here.</div>
+            </div>
+
+            <div class="settings-card">
+              <div class="settings-card-header">
+                <h3>Display &amp; Studio Layers</h3>
+              </div>
+              <div class="setting-toggles">
+                <label class="toggle-item"><span>3D Road Surface</span><input type="checkbox" id="show-road" checked></label>
+                <label class="toggle-item"><span>Music Player Card</span><input type="checkbox" id="show-music-card" checked></label>
+                <label class="toggle-item"><span>Ground Grid</span><input type="checkbox" id="show-grid" checked></label>
+                <label class="toggle-item"><span>Rear Trajectory</span><input type="checkbox" id="show-path" checked></label>
+                <label class="toggle-item"><span>Headlight Beams</span><input type="checkbox" id="show-lights" checked></label>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Sticky Footer -->
+        <div class="settings-actions">
+          <button class="secondary" onclick="resetSettings()">Reset All</button>
+          <button onclick="closeSettings()">Done</button>
+        </div>
+
+      </section>
+    </div>
+
+  <!-- Three.js, OrbitControls & GLTFLoader from CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <script>
+    // ==========================================
+    // 1. DRIVEOS BOOT & AUDIO CHIME SEQUENCE
+    // ==========================================
+    let audioCtx = null;
+
+    function playStartupChime() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc1 = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc1.type = 'sine';
+        osc2.type = 'triangle';
+
+        osc1.frequency.setValueAtTime(130.81, now);
+        osc1.frequency.exponentialRampToValueAtTime(261.63, now + 1.2);
+
+        osc2.frequency.setValueAtTime(196.00, now);
+        osc2.frequency.exponentialRampToValueAtTime(523.25, now + 1.4);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.22, now + 0.3);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 2.3);
+        osc2.stop(now + 2.3);
+      } catch (e) {
+        console.log('Audio context autoplay prevented or unavailable.');
+      }
+    }
+
+    const bootSteps = [
+      { p: 12, text: 'Initializing DriveOS Microkernel v4.2…' },
+      { p: 32, text: 'Mounting Encrypted Storage & Telemetry…' },
+      { p: 58, text: 'Establishing Satellite GPS Lock & Sensor Array…' },
+      { p: 84, text: 'Calibrating PBR Shaders & WebGL Viewport…' },
+      { p: 100, text: 'DriveOS Kernel Ready. Powering Infotainment…' }
+    ];
+
+    let bootStarted = false;
+
+    function startBootSequence() {
+      if (bootStarted) return;
+      bootStarted = true;
+      document.getElementById('boot-ignition-btn').style.display = 'none';
+
+      playStartupChime();
+
+      let currentStep = 0;
+      let progress = 0;
+      const fill = document.getElementById('boot-bar-fill');
+      const status = document.getElementById('boot-status-text');
+
+      const interval = setInterval(() => {
+        progress += 1.8;
+        if (progress > bootSteps[currentStep].p && currentStep < bootSteps.length - 1) {
+          currentStep++;
+        }
+        status.textContent = bootSteps[currentStep].text;
+        fill.style.width = Math.min(100, progress) + '%';
+
+        if (progress >= 100) {
+          clearInterval(interval);
+          setTimeout(() => {
+            document.getElementById('boot-screen').classList.add('fade-out');
+            document.getElementById('app-main-ui').classList.add('active');
+          }, 350);
+        }
+      }, 35);
+    }
+
+    function rebootDriveOS() {
+      bootStarted = false;
+      document.getElementById('app-main-ui').classList.remove('active');
+      const boot = document.getElementById('boot-screen');
+      boot.classList.remove('fade-out');
+      document.getElementById('boot-bar-fill').style.width = '0%';
+      document.getElementById('boot-status-text').textContent = 'Ready for Ignition Sequence';
+      document.getElementById('boot-ignition-btn').style.display = 'inline-flex';
+    }
+
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        if (!bootStarted) {
+          document.getElementById('boot-ignition-btn').style.display = 'inline-flex';
+          document.getElementById('boot-status-text').textContent = 'Tap Ignition Button to Boot DriveOS';
+        }
+      }, 400);
+    });
+
+    // ==========================================
+    // 2. STATE, CLOCK, SPEED UNIT & CAR POSITION
+    // ==========================================
+    let simActive = false;
+    let headlightsOn = true;
+    let zoomLocked = true;
+    let rotationLocked = false;
+    let speedUnit = 'ms'; // 'ms' or 'kmh'
+
+    const clockState = {
+      timeZone: 'Asia/Kolkata',
+      use24Hour: false,
+      offsetMs: 0,
+      lastInputSyncSec: -1
+    };
+
+    const roverState = {
+      speed: 0.0, // stored internally in m/s
+      steering: 0.0,
+      headingDeg: 0.0,
+      accuracyM: null,
+      mode: 'AUTO',
+      battery: 84,
+      voltage: 12.4,
+      carX: 0.0,
+      carY: 0.0 // mapped to 3D Z axis on ground plane
+    };
+
+    const lightConfig = {
+      frontPosX: 0.0, // Lateral X offset (Left / Right)
+      frontPosY: 0.0, // Longitudinal Y offset (Forward / Backward -> 3D Z)
+      frontHeight: 0.68,
+      frontWidth: 1.0,
+      frontLength: 2.4,
+      frontPitch: -6,
+      rearHeight: 0.76,
+      rearWidth: 1.0,
+      rearLength: 1.6,
+      rearPitch: -4
+    };
+
+    function getAdjustedDate() {
+      return new Date(Date.now() + clockState.offsetMs);
+    }
+
+    function formatClockForZone(dateObj) {
+      const opts = {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: !clockState.use24Hour
+      };
+      if (clockState.timeZone && clockState.timeZone !== 'local') {
+        opts.timeZone = clockState.timeZone;
+      }
+      return dateObj.toLocaleTimeString([], opts);
+    }
+
+    function getHHMMInZone(dateObj) {
+      const opts = {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      };
+      if (clockState.timeZone && clockState.timeZone !== 'local') {
+        opts.timeZone = clockState.timeZone;
+      }
+      const parts = new Intl.DateTimeFormat('en-GB', opts).formatToParts(dateObj);
+      const hh = parts.find(p => p.type === 'hour')?.value || '00';
+      const mm = parts.find(p => p.type === 'minute')?.value || '00';
+      return `${hh.padStart(2, '0')}:${mm.padStart(2, '0')}`;
+    }
+
+    function applyManualClockTime(val) {
+      if (!val || !/^\d{2}:\d{2}$/.test(val)) return;
+      const [targetH, targetM] = val.split(':').map(Number);
+      const now = new Date();
+      const currentHHMM = getHHMMInZone(now);
+      const [curH, curM] = currentHHMM.split(':').map(Number);
+
+      const diffMinutes = (targetH * 60 + targetM) - (curH * 60 + curM) - now.getSeconds() / 60;
+      clockState.offsetMs = Math.round(diffMinutes * 60 * 1000);
+      const hint = document.getElementById('clock-mode-hint');
+      if (hint) {
+        const sign = clockState.offsetMs >= 0 ? '+' : '-';
+        const absMin = Math.round(Math.abs(clockState.offsetMs) / 60000);
+        hint.textContent = `Custom clock offset: ${sign}${Math.floor(absMin / 60)}h ${absMin % 60}m • Live ticks from set time.`;
+      }
+      updateClockDisplay(true);
+    }
+
+    function applyTimeZone(tz) {
+      clockState.timeZone = tz || 'local';
+      updateClockDisplay(true);
+    }
+
+    function setClockFormat(is24h) {
+      clockState.use24Hour = Boolean(is24h);
+      document.getElementById('fmt-12h-btn').classList.toggle('active', !clockState.use24Hour);
+      document.getElementById('fmt-24h-btn').classList.toggle('active', clockState.use24Hour);
+      updateClockDisplay(true);
+    }
+
+    function syncClockToLiveNow() {
+      clockState.offsetMs = 0;
+      const hint = document.getElementById('clock-mode-hint');
+      if (hint) hint.textContent = 'Synced to live real-world time • Live ticking clock.';
+      updateClockDisplay(true);
+    }
+
+    function updateClockDisplay(forceInputSync = false) {
+      const adj = getAdjustedDate();
+      document.getElementById('clock').textContent = formatClockForZone(adj);
+      const inputEl = document.getElementById('clock-time-input');
+      const secNow = Math.floor(Date.now() / 1000);
+      if (inputEl && document.activeElement !== inputEl && (forceInputSync || secNow !== clockState.lastInputSyncSec)) {
+        inputEl.value = getHHMMInZone(adj);
+        clockState.lastInputSyncSec = secNow;
+      }
+    }
+
+    function setSpeedUnit(unit) {
+      speedUnit = unit === 'kmh' ? 'kmh' : 'ms';
+      document.getElementById('unit-ms-btn').classList.toggle('active', speedUnit === 'ms');
+      document.getElementById('unit-kmh-btn').classList.toggle('active', speedUnit === 'kmh');
+      document.getElementById('speed-unit-label').textContent = speedUnit === 'kmh' ? 'KILOMETERS / HOUR' : 'METERS / SEC';
+      updateUI();
+    }
+
+    function toggleSpeedUnit() {
+      setSpeedUnit(speedUnit === 'ms' ? 'kmh' : 'ms');
+    }
+
+    // ==========================================
+    // 3. MUSIC PLAYER ENGINE
+    // ==========================================
+    const tracks = [
+      { title: 'Midnight Highway', artist: 'DriveOS Spatial Audio', duration: 204, freq: 220 },
+      { title: 'Blue Horizon', artist: 'Ambient Studio', duration: 186, freq: 261.63 },
+      { title: 'Night Cruiser', artist: 'Neon Telemetry', duration: 242, freq: 196.00 }
+    ];
+    let currentTrackIdx = 0;
+    let musicPlaying = true;
+    let musicElapsedSec = 78;
+    let customAudioEl = null;
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${m}:${rem < 10 ? '0' : ''}${rem}`;
+    }
+
+    function renderMusicQueue() {
+      const list = document.getElementById('music-queue-list');
+      if (!list) return;
+      list.innerHTML = '';
+      tracks.forEach((t, idx) => {
+        const item = document.createElement('div');
+        item.className = 'music-queue-item' + (idx === currentTrackIdx ? ' active' : '');
+        item.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${t.title}</span><span>${formatTime(t.duration)}</span>`;
+        item.onclick = () => selectTrack(idx);
+        list.appendChild(item);
+      });
+    }
+
+    function selectTrack(idx) {
+      currentTrackIdx = idx;
+      musicElapsedSec = 0;
+      const track = tracks[currentTrackIdx];
+      document.getElementById('music-title').textContent = track.title;
+      document.getElementById('music-artist').textContent = track.artist;
+      document.getElementById('music-duration').textContent = formatTime(track.duration);
+      if (customAudioEl && track.url) {
+        customAudioEl.src = track.url;
+        if (musicPlaying) customAudioEl.play().catch(() => {});
+      } else if (customAudioEl) {
+        customAudioEl.pause();
+      }
+      renderMusicQueue();
+      updateMusicUI();
+    }
+
+    function toggleMusicPlay() {
+      musicPlaying = !musicPlaying;
+      const btn = document.getElementById('music-play-btn');
+      const disc = document.getElementById('music-disc');
+      btn.textContent = musicPlaying ? 'Pause' : 'Play';
+      disc.classList.toggle('playing', musicPlaying);
+      document.getElementById('dist-right').textContent = musicPlaying ? 'PLAY' : 'PAUSE';
+
+      const track = tracks[currentTrackIdx];
+      if (customAudioEl && track.url) {
+        if (musicPlaying) customAudioEl.play().catch(() => {});
+        else customAudioEl.pause();
+      }
+    }
+
+    function nextTrack() {
+      selectTrack((currentTrackIdx + 1) % tracks.length);
+    }
+
+    function prevTrack() {
+      selectTrack((currentTrackIdx - 1 + tracks.length) % tracks.length);
+    }
+
+    function seekMusic(e) {
+      const bar = document.getElementById('music-progress-bar');
+      const rect = bar.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const track = tracks[currentTrackIdx];
+      musicElapsedSec = ratio * track.duration;
+      if (customAudioEl && track.url && Number.isFinite(customAudioEl.duration)) {
+        customAudioEl.currentTime = ratio * customAudioEl.duration;
+      }
+      updateMusicUI();
+    }
+
+    function loadLocalAudio(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      if (!customAudioEl) {
+        customAudioEl = new Audio();
+        customAudioEl.addEventListener('ended', nextTrack);
+      }
+      const cleanName = file.name.replace(/\.[^/.]+$/, '');
+      tracks.unshift({
+        title: cleanName,
+        artist: 'Local Audio File',
+        duration: 180,
+        url
+      });
+      musicPlaying = true;
+      document.getElementById('music-play-btn').textContent = 'Pause';
+      document.getElementById('music-disc').classList.add('playing');
+      selectTrack(0);
+    }
+
+    function updateMusicUI() {
+      const track = tracks[currentTrackIdx];
+      if (customAudioEl && track.url && Number.isFinite(customAudioEl.duration) && customAudioEl.duration > 0) {
+        musicElapsedSec = customAudioEl.currentTime;
+        track.duration = customAudioEl.duration;
+        document.getElementById('music-duration').textContent = formatTime(track.duration);
+      }
+      const pct = Math.min(100, (musicElapsedSec / Math.max(1, track.duration)) * 100);
+      document.getElementById('music-progress-fill').style.width = pct + '%';
+      document.getElementById('music-elapsed').textContent = formatTime(musicElapsedSec);
+    }
+
+    renderMusicQueue();
+    updateMusicUI();
+
+    // ==========================================
+    // 4. THREE.JS SCENE, PBR & MIDNIGHT BLUE STUDIO
+    // ==========================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0e1014);
+    scene.fog = new THREE.FogExp2(0x0e1014, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 120);
+    camera.position.set(3.4, 2.0, 4.8);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.78;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    function createStudioEnvironment(renderer) {
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      pmremGenerator.compileEquirectangularShader();
+
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x090b10);
+
+      const panelGeo = new THREE.PlaneGeometry(12, 2.0);
+      const topStrip1 = new THREE.Mesh(panelGeo, new THREE.MeshBasicMaterial({ color: 0x64748b, side: THREE.DoubleSide }));
+      topStrip1.position.set(0, 8.5, 3.2);
+      topStrip1.rotation.x = Math.PI / 2;
+      envScene.add(topStrip1);
+
+      const topStrip2 = new THREE.Mesh(panelGeo, new THREE.MeshBasicMaterial({ color: 0x475569, side: THREE.DoubleSide }));
+      topStrip2.position.set(0, 8.5, -3.5);
+      topStrip2.rotation.x = Math.PI / 2;
+      envScene.add(topStrip2);
+
+      const sideGeo = new THREE.PlaneGeometry(16, 1.2);
+      const leftStrip = new THREE.Mesh(sideGeo, new THREE.MeshBasicMaterial({ color: 0x334155, side: THREE.DoubleSide }));
+      leftStrip.position.set(-9.5, 2.4, 0);
+      leftStrip.rotation.y = Math.PI / 2;
+      envScene.add(leftStrip);
+
+      const rightStrip = new THREE.Mesh(sideGeo, new THREE.MeshBasicMaterial({ color: 0x475569, side: THREE.DoubleSide }));
+      rightStrip.position.set(9.5, 2.4, 0);
+      rightStrip.rotation.y = -Math.PI / 2;
+      envScene.add(rightStrip);
+
+      const floorBounce = new THREE.Mesh(
+        new THREE.PlaneGeometry(30, 30),
+        new THREE.MeshBasicMaterial({ color: 0x0d0f14, side: THREE.DoubleSide })
+      );
+      floorBounce.position.y = -2;
+      floorBounce.rotation.x = -Math.PI / 2;
+      envScene.add(floorBounce);
+
+      const envRT = pmremGenerator.fromScene(envScene, 0.04);
+      pmremGenerator.dispose();
+      return envRT.texture;
+    }
+
+    scene.environment = createStudioEnvironment(renderer);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    let fittedDefaultCameraPosition = new THREE.Vector3(3.4, 2.0, 4.8);
+    let fittedDefaultTarget = new THREE.Vector3(0, 0.72, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.enableRotate = true;
+    controls.enableZoom = false;
+    controls.enablePan = false;
+    controls.maxPolarAngle = Math.PI / 2.08;
+    controls.minPolarAngle = 0.12;
+    controls.minDistance = 2.4;
+    controls.maxDistance = 18;
+    controls.target.set(0, 0.72, 0);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.22);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0xcbd5e1, 0x111318, 0.28);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfffbeb, 0.62);
+    keyLight.position.set(5.5, 9.5, 6.0);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 28;
+    const d = 4.5;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x60a5fa, 0.32);
+    rimLight.position.set(-6.0, 5.0, -6.5);
+    scene.add(rimLight);
+
+    function createAsphaltTextures() {
+      const size = 512;
+      const diffCanvas = document.createElement('canvas');
+      diffCanvas.width = size;
+      diffCanvas.height = size;
+      const dCtx = diffCanvas.getContext('2d');
+
+      dCtx.fillStyle = '#14171f';
+      dCtx.fillRect(0, 0, size, size);
+
+      const imgData = dCtx.getImageData(0, 0, size, size);
+      const data = imgData.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const grain = (Math.random() - 0.5) * 18;
+        data[i] = Math.max(10, Math.min(42, 20 + grain));
+        data[i + 1] = Math.max(12, Math.min(46, 23 + grain));
+        data[i + 2] = Math.max(16, Math.min(54, 30 + grain));
+        data[i + 3] = 255;
+      }
+      dCtx.putImageData(imgData, 0, 0);
+
+      dCtx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+      dCtx.lineWidth = 2;
+      dCtx.strokeRect(1, 1, size - 2, size - 2);
+
+      const diffTex = new THREE.CanvasTexture(diffCanvas);
+      diffTex.wrapS = THREE.RepeatWrapping;
+      diffTex.wrapT = THREE.RepeatWrapping;
+      diffTex.repeat.set(16, 16);
+      diffTex.encoding = THREE.sRGBEncoding;
+
+      return { diffTex };
+    }
+
+    const floorTex = createAsphaltTextures();
+    const floorPlane = new THREE.Mesh(
+      new THREE.CircleGeometry(28, 64),
+      new THREE.MeshStandardMaterial({
+        map: floorTex.diffTex,
+        roughness: 0.78,
+        metalness: 0.12,
+        envMapIntensity: 0.35
+      })
+    );
+    floorPlane.rotation.x = -Math.PI / 2;
+    floorPlane.position.y = -0.002;
+    floorPlane.receiveShadow = true;
+    scene.add(floorPlane);
+
+    const gridHelper = new THREE.GridHelper(36, 36, 0x2c3342, 0x1b1f29);
+    gridHelper.position.y = 0.002;
+    scene.add(gridHelper);
+
+    function createRoadSurfaceTexture() {
+      const w = 512;
+      const h = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#1b1f29';
+      ctx.fillRect(0, 0, w, h);
+
+      const img = ctx.getImageData(0, 0, w, h);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const n = (Math.random() - 0.5) * 14;
+        img.data[i] = Math.max(16, Math.min(44, 27 + n));
+        img.data[i + 1] = Math.max(18, Math.min(48, 31 + n));
+        img.data[i + 2] = Math.max(24, Math.min(58, 41 + n));
+        img.data[i + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+
+      ctx.fillStyle = 'rgba(248, 250, 252, 0.55)';
+      ctx.fillRect(20, 0, 7, h);
+      ctx.fillRect(w - 27, 0, 7, h);
+
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
+      for (let y = 16; y < h; y += 64) {
+        ctx.fillRect(w / 2 - 3, y, 6, 34);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(1, 9);
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    const roadGroup = new THREE.Group();
+    scene.add(roadGroup);
+
+    const roadTex = createRoadSurfaceTexture();
+    const roadGeo = new THREE.PlaneGeometry(7.6, 56, 8, 44);
+    roadGeo.rotateX(-Math.PI / 2);
+    roadGeo.translate(0, 0.004, 16);
+
+    const roadMesh = new THREE.Mesh(
+      roadGeo,
+      new THREE.MeshStandardMaterial({
+        map: roadTex,
+        roughness: 0.85,
+        metalness: 0.08,
+        envMapIntensity: 0.25
+      })
+    );
+    roadMesh.receiveShadow = true;
+    roadGroup.add(roadMesh);
+
+    // ==========================================
+    // 5. REAL GPS SPEEDOMETER ENGINE
+    // ==========================================
+    const gpsState = {
+      userLat: null,
+      userLon: null,
+      gpsWatchId: null,
+      gpsFixAcquired: false
+    };
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function bearingDeg(lat1, lon1, lat2, lon2) {
+      const φ1 = lat1 * Math.PI / 180;
+      const φ2 = lat2 * Math.PI / 180;
+      const Δλ = (lon2 - lon1) * Math.PI / 180;
+      const y = Math.sin(Δλ) * Math.cos(φ2);
+      const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+      return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    }
+
+    function useLiveGPS() {
+      const badge = document.getElementById('gps-status-badge');
+      const fixEl = document.getElementById('dist-left');
+      if (!('geolocation' in navigator)) {
+        if (badge) badge.textContent = 'Geolocation API is not supported by this browser.';
+        if (fixEl) fixEl.textContent = 'NO GPS';
+        return;
+      }
+      if (badge) badge.textContent = 'Acquiring real GPS satellite position…';
+      if (fixEl) fixEl.textContent = 'SCAN';
+      if (gpsState.gpsWatchId !== null) navigator.geolocation.clearWatch(gpsState.gpsWatchId);
+
+      gpsState.gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+
+          if (gpsState.userLat !== null && gpsState.userLon !== null) {
+            const movedMeters = haversineMeters(gpsState.userLat, gpsState.userLon, lat, lon);
+            if (movedMeters > 0.5) {
+              const computedBearing = bearingDeg(gpsState.userLat, gpsState.userLon, lat, lon);
+              roverState.headingDeg = (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading))
+                ? pos.coords.heading
+                : computedBearing;
+            }
+          } else if (typeof pos.coords.heading === 'number' && !Number.isNaN(pos.coords.heading)) {
+            roverState.headingDeg = pos.coords.heading;
+          }
+
+          gpsState.userLat = lat;
+          gpsState.userLon = lon;
+          gpsState.gpsFixAcquired = true;
+          roverState.accuracyM = pos.coords.accuracy;
+
+          if (!simActive) {
+            if (typeof pos.coords.speed === 'number' && !Number.isNaN(pos.coords.speed) && pos.coords.speed >= 0) {
+              roverState.speed = pos.coords.speed;
+            } else {
+              roverState.speed = Math.max(0, roverState.speed);
+            }
+          }
+
+          if (fixEl) fixEl.textContent = 'LOCK';
+          if (badge) {
+            const dispSpd = speedUnit === 'kmh' ? (roverState.speed * 3.6).toFixed(1) + ' km/h' : roverState.speed.toFixed(1) + ' m/s';
+            badge.textContent = `Real GPS Lock: ${lat.toFixed(5)}, ${lon.toFixed(5)} • Speed ${dispSpd}`;
+          }
+        },
+        (err) => {
+          if (fixEl) fixEl.textContent = 'ERR';
+          if (badge) badge.textContent = `GPS standby: ${err.message}`;
+        },
+        { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 }
+      );
+    }
+
+    // ==========================================
+    // 6. 3D WAGON R GLB LOADER & LIGHTS
+    // ==========================================
+    const roverGroup = new THREE.Group();
+    scene.add(roverGroup);
+
+    const lightRigGroup = new THREE.Group();
+    roverGroup.add(lightRigGroup);
+
+    let frontBeamLeft, frontBeamRight, rearBeamLeft, rearBeamRight;
+    let frontFlareLeft, frontFlareRight, rearFlareLeft, rearFlareRight;
+    let frontHeadlightSpot;
+    let contactShadowPlane = null;
+    let loadedCarModel = null;
+    let loadedCarSize = new THREE.Vector3(1.5, 1.4, 3.2);
+    let modelIntroAnimation = null;
+    let detectedWheels = [];
+
+    let cameraRadius = 5.8;
+    let cameraAzimuth = 35;
+    let cameraElevation = 20;
+
+    const gltfLoader = new THREE.GLTFLoader();
+
+    function createProceduralDetailMaps() {
+      const paintCanvas = document.createElement('canvas');
+      paintCanvas.width = 256;
+      paintCanvas.height = 256;
+      const pCtx = paintCanvas.getContext('2d');
+      const pImg = pCtx.createImageData(256, 256);
+      for (let i = 0; i < pImg.data.length; i += 4) {
+        const v = 128 + (Math.random() - 0.5) * 26;
+        pImg.data[i] = v;
+        pImg.data[i + 1] = v;
+        pImg.data[i + 2] = v;
+        pImg.data[i + 3] = 255;
+      }
+      pCtx.putImageData(pImg, 0, 0);
+      const paintBump = new THREE.CanvasTexture(paintCanvas);
+      paintBump.wrapS = THREE.RepeatWrapping;
+      paintBump.wrapT = THREE.RepeatWrapping;
+      paintBump.repeat.set(14, 14);
+
+      const rubberCanvas = document.createElement('canvas');
+      rubberCanvas.width = 256;
+      rubberCanvas.height = 256;
+      const rCtx = rubberCanvas.getContext('2d');
+      const rImg = rCtx.createImageData(256, 256);
+      for (let i = 0; i < rImg.data.length; i += 4) {
+        const v = 128 + (Math.random() - 0.5) * 60;
+        rImg.data[i] = v;
+        rImg.data[i + 1] = v;
+        rImg.data[i + 2] = v;
+        rImg.data[i + 3] = 255;
+      }
+      rCtx.putImageData(rImg, 0, 0);
+      const rubberBump = new THREE.CanvasTexture(rubberCanvas);
+      rubberBump.wrapS = THREE.RepeatWrapping;
+      rubberBump.wrapT = THREE.RepeatWrapping;
+      rubberBump.repeat.set(10, 10);
+
+      return { paintBump, rubberBump };
+    }
+
+    const detailMaps = createProceduralDetailMaps();
+
+    function enhanceCarMaterials(carModel) {
+      carModel.traverse((obj) => {
+        if (!obj.isMesh) return;
+        obj.visible = true;
+        obj.frustumCulled = false;
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+
+        const nameLower = (obj.name || '').toLowerCase();
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+
+        mats.forEach((m) => {
+          if (!m) return;
+          const matNameLower = (m.name || '').toLowerCase();
+          const combinedName = nameLower + ' ' + matNameLower;
+
+          if (m.map) {
+            m.map.encoding = THREE.sRGBEncoding;
+            m.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+            m.map.needsUpdate = true;
+          }
+          if ('envMapIntensity' in m) m.envMapIntensity = 0.28;
+
+          const isTireOrTrim = /tire|tyre|wheel_rubber|rubber|trim|plastic|grille|bumper_black/.test(combinedName);
+          const isGlass = /glass|window|windshield|windscreen|headlight_lens/.test(combinedName);
+
+          if (!m.normalMap && !m.bumpMap && m.isMeshStandardMaterial) {
+            if (isTireOrTrim) {
+              m.bumpMap = detailMaps.rubberBump;
+              m.bumpScale = 0.004;
+              if (!m.roughnessMap) m.roughness = Math.max(m.roughness || 0.78, 0.72);
+            } else if (!isGlass) {
+              m.bumpMap = detailMaps.paintBump;
+              m.bumpScale = 0.0012;
+            }
+          }
+          m.side = THREE.DoubleSide;
+          m.needsUpdate = true;
+        });
+      });
+    }
+
+    function createGlowFlareTexture(innerHex, outerHex) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 62);
+      grad.addColorStop(0, innerHex);
+      grad.addColorStop(0.32, outerHex);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 128);
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    function createVolumetricBeamTexture(r, g, b) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0.0, `rgba(${r}, ${g}, ${b}, 0.58)`);
+      grad.addColorStop(0.25, `rgba(${r}, ${g}, ${b}, 0.30)`);
+      grad.addColorStop(0.7, `rgba(${r}, ${g}, ${b}, 0.08)`);
+      grad.addColorStop(1.0, `rgba(${r}, ${g}, ${b}, 0.0)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 128, 256);
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    const frontBeamTex = createVolumetricBeamTexture(185, 222, 255);
+    const rearBeamTex = createVolumetricBeamTexture(255, 72, 72);
+    const frontFlareTex = createGlowFlareTexture('rgba(255,255,255,0.95)', 'rgba(147,197,253,0.45)');
+    const rearFlareTex = createGlowFlareTexture('rgba(255,220,220,0.9)', 'rgba(239,68,68,0.45)');
+
+    function createContactShadow(width, depth) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createRadialGradient(128, 128, 20, 128, 128, 122);
+      grad.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
+      grad.addColorStop(0.65, 'rgba(0, 0, 0, 0.45)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
+
+      const tex = new THREE.CanvasTexture(c);
+      const geo = new THREE.PlaneGeometry(width * 1.32, depth * 1.24);
+      geo.rotateX(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+        map: tex,
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.92
+      }));
+      mesh.position.y = 0.004;
+      return mesh;
+    }
+
+    function rebuildLightRig() {
+      while (lightRigGroup.children.length) {
+        const child = lightRigGroup.children[0];
+        if (child.geometry) child.geometry.dispose();
+        lightRigGroup.remove(child);
+      }
+
+      const w = loadedCarSize.x || 1.5;
+      const d = loadedCarSize.z || 3.2;
+
+      const frontBaseRadius = Math.max(0.16, w * 0.16 * lightConfig.frontWidth);
+      const rearBaseRadius = Math.max(0.13, w * 0.13 * lightConfig.rearWidth);
+
+      const frontBeamMat = new THREE.MeshBasicMaterial({
+        map: frontBeamTex,
+        transparent: true,
+        opacity: 0.65,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      const rearBeamMat = new THREE.MeshBasicMaterial({
+        map: rearBeamTex,
+        transparent: true,
+        opacity: 0.55,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      function makeDirectionalBeam(length, baseRadius, material, isFront) {
+        const geo = new THREE.CylinderGeometry(0.04, baseRadius, length, 28, 1, true);
+        geo.translate(0, -length / 2, 0);
+        geo.rotateX(isFront ? -Math.PI / 2 : Math.PI / 2);
+        return new THREE.Mesh(geo, material);
+      }
+
+      frontBeamLeft = makeDirectionalBeam(lightConfig.frontLength, frontBaseRadius, frontBeamMat, true);
+      frontBeamRight = makeDirectionalBeam(lightConfig.frontLength, frontBaseRadius, frontBeamMat, true);
+      rearBeamLeft = makeDirectionalBeam(lightConfig.rearLength, rearBaseRadius, rearBeamMat, false);
+      rearBeamRight = makeDirectionalBeam(lightConfig.rearLength, rearBaseRadius, rearBeamMat, false);
+
+      const frontFlareMat = new THREE.SpriteMaterial({ map: frontFlareTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+      const rearFlareMat = new THREE.SpriteMaterial({ map: rearFlareTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+
+      frontFlareLeft = new THREE.Sprite(frontFlareMat);
+      frontFlareRight = new THREE.Sprite(frontFlareMat);
+      frontFlareLeft.scale.set(0.36, 0.24, 1);
+      frontFlareRight.scale.set(0.36, 0.24, 1);
+
+      rearFlareLeft = new THREE.Sprite(rearFlareMat);
+      rearFlareRight = new THREE.Sprite(rearFlareMat);
+      rearFlareLeft.scale.set(0.28, 0.22, 1);
+      rearFlareRight.scale.set(0.28, 0.22, 1);
+
+      frontHeadlightSpot = new THREE.SpotLight(0xdbeafe, 1.45, 9.5, Math.PI / 4.2, 0.55, 1.4);
+      frontHeadlightSpot.target.position.set(0, 0.1, d * 0.5 + 3.2);
+
+      lightRigGroup.add(
+        frontBeamLeft, frontBeamRight,
+        rearBeamLeft, rearBeamRight,
+        frontFlareLeft, frontFlareRight,
+        rearFlareLeft, rearFlareRight,
+        frontHeadlightSpot, frontHeadlightSpot.target
+      );
+
+      updateLightTransforms();
+    }
+
+    function updateLightTransforms() {
+      if (!frontBeamLeft) return;
+      const w = loadedCarSize.x || 1.5;
+      const d = loadedCarSize.z || 3.2;
+
+      const frontX = w * 0.31 * lightConfig.frontWidth;
+      const offsetX = lightConfig.frontPosX;
+      const frontZ = d * 0.46 + lightConfig.frontPosY;
+      const frontPitchRad = THREE.MathUtils.degToRad(lightConfig.frontPitch);
+
+      frontBeamLeft.position.set(-frontX + offsetX, lightConfig.frontHeight, frontZ);
+      frontBeamRight.position.set(frontX + offsetX, lightConfig.frontHeight, frontZ);
+      frontBeamLeft.rotation.x = -frontPitchRad;
+      frontBeamRight.rotation.x = -frontPitchRad;
+
+      frontFlareLeft.position.set(-frontX + offsetX, lightConfig.frontHeight, frontZ + 0.03);
+      frontFlareRight.position.set(frontX + offsetX, lightConfig.frontHeight, frontZ + 0.03);
+
+      const rearX = w * 0.33 * lightConfig.rearWidth;
+      const rearZ = -d * 0.47;
+      const rearPitchRad = THREE.MathUtils.degToRad(lightConfig.rearPitch);
+
+      rearBeamLeft.position.set(-rearX, lightConfig.rearHeight, rearZ);
+      rearBeamRight.position.set(rearX, lightConfig.rearHeight, rearZ);
+      rearBeamLeft.rotation.x = rearPitchRad;
+      rearBeamRight.rotation.x = rearPitchRad;
+
+      rearFlareLeft.position.set(-rearX, lightConfig.rearHeight, rearZ - 0.03);
+      rearFlareRight.position.set(rearX, lightConfig.rearHeight, rearZ - 0.03);
+
+      if (frontHeadlightSpot) {
+        frontHeadlightSpot.position.set(offsetX, lightConfig.frontHeight, frontZ);
+        frontHeadlightSpot.target.position.set(offsetX, Math.max(0, lightConfig.frontHeight - 0.45), frontZ + lightConfig.frontLength * 1.4);
+      }
+    }
+
+    function applyHeadlightPositionXY(xVal, yVal) {
+      lightConfig.frontPosX = Number(THREE.MathUtils.clamp(Number(xVal) || 0, -1.00, 1.00).toFixed(2));
+      lightConfig.frontPosY = Number(THREE.MathUtils.clamp(Number(yVal) || 0, -1.20, 1.20).toFixed(2));
+      updateLightTransforms();
+
+      const xFmt = lightConfig.frontPosX.toFixed(2) + ' m';
+      const yFmt = lightConfig.frontPosY.toFixed(2) + ' m';
+
+      const sX = document.getElementById('front-light-pos-x');
+      const sY = document.getElementById('front-light-pos-y');
+      const vX = document.getElementById('front-light-pos-x-val');
+      const vY = document.getElementById('front-light-pos-y-val');
+      if (sX) sX.value = lightConfig.frontPosX;
+      if (sY) sY.value = lightConfig.frontPosY;
+      if (vX) vX.textContent = xFmt;
+      if (vY) vY.textContent = yFmt;
+
+      const vcX = document.getElementById('vc-hl-pos-x');
+      const vcY = document.getElementById('vc-hl-pos-y');
+      const vcXv = document.getElementById('vc-hl-pos-x-val');
+      const vcYv = document.getElementById('vc-hl-pos-y-val');
+      if (vcX) vcX.value = lightConfig.frontPosX;
+      if (vcY) vcY.value = lightConfig.frontPosY;
+      if (vcXv) vcXv.textContent = xFmt;
+      if (vcYv) vcYv.textContent = yFmt;
+    }
+
+    function nudgeHeadlightXY(dx, dy) {
+      applyHeadlightPositionXY(lightConfig.frontPosX + dx, lightConfig.frontPosY + dy);
+    }
+
+    function applyCarPositionXY(xVal, yVal) {
+      roverState.carX = THREE.MathUtils.clamp(Number(xVal) || 0, -6.0, 6.0);
+      roverState.carY = THREE.MathUtils.clamp(Number(yVal) || 0, -8.0, 8.0);
+      roverGroup.position.x = roverState.carX;
+      roverGroup.position.z = roverState.carY;
+
+      const xFmt = roverState.carX.toFixed(1) + ' m';
+      const yFmt = roverState.carY.toFixed(1) + ' m';
+
+      const sX = document.getElementById('car-pos-x');
+      const sY = document.getElementById('car-pos-y');
+      const vX = document.getElementById('car-pos-x-val');
+      const vY = document.getElementById('car-pos-y-val');
+      if (sX) sX.value = roverState.carX;
+      if (sY) sY.value = roverState.carY;
+      if (vX) vX.textContent = xFmt;
+      if (vY) vY.textContent = yFmt;
+
+      const vcX = document.getElementById('vc-car-x');
+      const vcY = document.getElementById('vc-car-y');
+      const vcXv = document.getElementById('vc-car-x-val');
+      const vcYv = document.getElementById('vc-car-y-val');
+      if (vcX) vcX.value = roverState.carX;
+      if (vcY) vcY.value = roverState.carY;
+      if (vcXv) vcXv.textContent = xFmt;
+      if (vcYv) vcYv.textContent = yFmt;
+    }
+
+    function nudgeCarXY(dx, dy) {
+      applyCarPositionXY(roverState.carX + dx, roverState.carY + dy);
+    }
+
+    function resetCarPositionOnly() {
+      applyCarPositionXY(0, 0);
+    }
+
+    function syncHeadlightReachAndAngleUI() {
+      const reachStr = lightConfig.frontLength.toFixed(1) + ' m';
+      const angleStr = Math.round(lightConfig.frontPitch) + '°';
+
+      const sLen = document.getElementById('front-light-length');
+      const sLenV = document.getElementById('front-light-length-val');
+      const sPit = document.getElementById('front-light-pitch');
+      const sPitV = document.getElementById('front-light-pitch-val');
+      if (sLen) sLen.value = lightConfig.frontLength;
+      if (sLenV) sLenV.textContent = reachStr;
+      if (sPit) sPit.value = lightConfig.frontPitch;
+      if (sPitV) sPitV.textContent = angleStr;
+
+      const vcLen = document.getElementById('vc-beam-reach');
+      const vcLenV = document.getElementById('vc-beam-reach-val');
+      const vcPit = document.getElementById('vc-beam-angle');
+      const vcPitV = document.getElementById('vc-beam-angle-val');
+      if (vcLen) vcLen.value = lightConfig.frontLength;
+      if (vcLenV) vcLenV.textContent = reachStr;
+      if (vcPit) vcPit.value = lightConfig.frontPitch;
+      if (vcPitV) vcPitV.textContent = angleStr;
+    }
+
+    function nudgeHeadlightReach(delta) {
+      lightConfig.frontLength = Number(THREE.MathUtils.clamp(lightConfig.frontLength + delta, 0.6, 5.5).toFixed(1));
+      syncHeadlightReachAndAngleUI();
+      rebuildLightRig();
+    }
+
+    function nudgeHeadlightAngle(delta) {
+      lightConfig.frontPitch = Math.round(THREE.MathUtils.clamp(lightConfig.frontPitch + delta, -25, 20));
+      syncHeadlightReachAndAngleUI();
+      updateLightTransforms();
+    }
+
+    function resetCarPositionAndBeam() {
+      applyCarPositionXY(0, 0);
+      applyHeadlightPositionXY(0, 0);
+      lightConfig.frontLength = 2.4;
+      lightConfig.frontPitch = -6;
+      syncHeadlightReachAndAngleUI();
+      rebuildLightRig();
+    }
+
+    function startOpeningAnimation() {
+      if (!loadedCarModel) return;
+      const targetScale = loadedCarModel.userData.baseScale.clone().multiplyScalar(
+        Number(document.getElementById('car-scale').value) / 100
+      );
+      const targetYaw = THREE.MathUtils.degToRad(Number(document.getElementById('car-rotation').value));
+
+      loadedCarModel.scale.copy(targetScale).multiplyScalar(0.18);
+      loadedCarModel.position.y = loadedCarModel.userData.baseY + 0.65;
+      loadedCarModel.rotation.y = targetYaw - 0.55;
+
+      lightRigGroup.visible = false;
+      modelIntroAnimation = {
+        start: performance.now(),
+        duration: 1450,
+        targetScale,
+        targetY: loadedCarModel.userData.baseY,
+        targetYaw
+      };
+    }
+
+    function replayOpeningAnimation() {
+      closeSettings();
+      startOpeningAnimation();
+    }
+
+    function showCarModel(gltf) {
+      const toRemove = roverGroup.children.filter(c => c !== lightRigGroup);
+      toRemove.forEach(c => roverGroup.remove(c));
+
+      const carModel = gltf.scene;
+      enhanceCarMaterials(carModel);
+
+      roverGroup.add(carModel);
+      carModel.updateMatrixWorld(true);
+      let bounds = new THREE.Box3().setFromObject(carModel);
+      if (bounds.isEmpty()) throw new Error('Empty mesh');
+
+      const size = bounds.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z);
+      carModel.scale.multiplyScalar(3.2 / maxDim);
+      loadedCarModel = carModel;
+      carModel.userData.baseScale = carModel.scale.clone();
+
+      carModel.updateMatrixWorld(true);
+      bounds = new THREE.Box3().setFromObject(carModel);
+      const center = bounds.getCenter(new THREE.Vector3());
+      carModel.position.x -= center.x;
+      carModel.position.z -= center.z;
+      carModel.position.y -= bounds.min.y;
+      carModel.userData.baseY = carModel.position.y;
+      carModel.updateMatrixWorld(true);
+
+      const fittedBounds = new THREE.Box3().setFromObject(carModel);
+      const fittedSize = fittedBounds.getSize(new THREE.Vector3());
+      loadedCarSize.copy(fittedSize);
+      const fittedCenter = fittedBounds.getCenter(new THREE.Vector3());
+
+      lightConfig.frontHeight = Number((fittedSize.y * 0.46).toFixed(2));
+      lightConfig.rearHeight = Number((fittedSize.y * 0.54).toFixed(2));
+
+      contactShadowPlane = createContactShadow(fittedSize.x, fittedSize.z);
+      roverGroup.add(contactShadowPlane);
+
+      controls.target.copy(fittedCenter);
+      cameraRadius = 5.8;
+      cameraAzimuth = 35;
+      cameraElevation = 20;
+      applyCameraSettings();
+      fittedDefaultCameraPosition.copy(camera.position);
+      fittedDefaultTarget.copy(controls.target);
+
+      rebuildLightRig();
+      startOpeningAnimation();
+      setupVehicleWheels(carModel, fittedBounds);
+    }
+
+    function setupVehicleWheels(carModel, vehicleBounds) {
+      detectedWheels = [];
+      const vSize = vehicleBounds.getSize(new THREE.Vector3());
+      const candidateSet = new Set();
+
+      carModel.traverse((obj) => {
+        const name = (obj.name || '').toLowerCase();
+        if (/(wheel|tyre|tire|rim|alloy)/.test(name) && !/(steering|well|arch|fender)/.test(name)) {
+          const box = new THREE.Box3().setFromObject(obj);
+          const bSize = box.getSize(new THREE.Vector3());
+          if (!box.isEmpty() && bSize.y > vSize.y * 0.18 && bSize.y < vSize.y * 0.65) candidateSet.add(obj);
+        }
+      });
+
+      let wheelObjects = Array.from(candidateSet).filter((obj) => {
+        let p = obj.parent;
+        while (p && p !== carModel) {
+          if (candidateSet.has(p)) return false;
+          p = p.parent;
+        }
+        return true;
+      });
+
+      carModel.updateMatrixWorld(true);
+      wheelObjects.forEach((wheelObj) => {
+        const parent = wheelObj.parent;
+        if (!parent) return;
+        const worldBox = new THREE.Box3().setFromObject(wheelObj);
+        const worldCenter = worldBox.getCenter(new THREE.Vector3());
+        const worldSize = worldBox.getSize(new THREE.Vector3());
+        const localCenter = parent.worldToLocal(worldCenter.clone());
+
+        const spinPivot = new THREE.Group();
+        spinPivot.position.copy(localCenter);
+        parent.add(spinPivot);
+        spinPivot.attach(wheelObj);
+
+        detectedWheels.push({
+          spinPivot,
+          radius: Math.max(0.22, worldSize.y * 0.5)
+        });
+      });
+    }
+
+    function loadCarFile(file) {
+      if (!file) return;
+      const objectUrl = URL.createObjectURL(file);
+      gltfLoader.load(objectUrl, (gltf) => {
+        try { showCarModel(gltf); } finally { URL.revokeObjectURL(objectUrl); }
+      }, undefined, () => { URL.revokeObjectURL(objectUrl); });
+    }
+
+    document.getElementById('settings-model-file').addEventListener('change', (e) => loadCarFile(e.target.files[0]));
+
+    gltfLoader.load('./wagon_r.glb', showCarModel, undefined, () => {
+      rebuildLightRig();
+    });
+
+    const pathGeo = new THREE.PlaneGeometry(0.95, 4.2, 10, 20);
+    pathGeo.rotateX(-Math.PI / 2);
+    pathGeo.translate(0, 0.015, -3.7);
+    const pathMesh = new THREE.Mesh(pathGeo, new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.25, side: THREE.DoubleSide }));
+    scene.add(pathMesh);
+
+    // ==========================================
+    // 7. UI & SETTINGS CONTROLS
+    // ==========================================
+    function updateUI() {
+      const displaySpeed = speedUnit === 'kmh' ? roverState.speed * 3.6 : roverState.speed;
+      document.getElementById('speed-val').textContent = displaySpeed.toFixed(1);
+      document.getElementById('dist-front').textContent = Math.round(roverState.headingDeg) + '°';
+      document.getElementById('dist-rear').textContent = (typeof roverState.accuracyM === 'number') ? Math.round(roverState.accuracyM) + ' m' : '-- m';
+    }
+
+    function switchSettingsTab(tabName, btnEl) {
+      document.querySelectorAll('.settings-tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.settings-tab-pane').forEach(p => p.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.add('active');
+    }
+
+    function openSettings() {
+      updateClockDisplay(true);
+      document.getElementById('settings-overlay').classList.add('open');
+    }
+    function closeSettings() { document.getElementById('settings-overlay').classList.remove('open'); }
+
+    function openVehicleControls() { document.getElementById('vehicle-ctrl-overlay').classList.add('open'); }
+    function closeVehicleControls() { document.getElementById('vehicle-ctrl-overlay').classList.remove('open'); }
+    function toggleVehicleControls() {
+      const el = document.getElementById('vehicle-ctrl-overlay');
+      el.classList.toggle('open');
+    }
+
+    function applyCameraSettings() {
+      const target = controls.target;
+      const az = THREE.MathUtils.degToRad(cameraAzimuth);
+      const el = THREE.MathUtils.degToRad(cameraElevation);
+      camera.position.set(
+        target.x + cameraRadius * Math.cos(el) * Math.sin(az),
+        target.y + cameraRadius * Math.sin(el),
+        target.z + cameraRadius * Math.cos(el) * Math.cos(az)
+      );
+      controls.update();
+    }
+
+    function syncZoomLockUI() {
+      controls.enableZoom = !zoomLocked;
+      const lockBtn = document.getElementById('zoom-lock-btn');
+      lockBtn.classList.toggle('locked', zoomLocked);
+      lockBtn.classList.toggle('active-free', !zoomLocked);
+      lockBtn.textContent = zoomLocked ? 'Zoom: LOCKED' : 'Zoom: FREE';
+      document.getElementById('zoom-in-btn').disabled = zoomLocked;
+      document.getElementById('zoom-out-btn').disabled = zoomLocked;
+    }
+
+    function toggleZoomLock() { zoomLocked = !zoomLocked; syncZoomLockUI(); }
+    function toggleRotationLock() {
+      rotationLocked = !rotationLocked;
+      controls.enableRotate = !rotationLocked;
+      const btn = document.getElementById('rotation-lock-btn');
+      btn.classList.toggle('locked', rotationLocked);
+      btn.classList.toggle('active-free', !rotationLocked);
+      btn.textContent = rotationLocked ? 'Rotate: LOCKED' : '360° Rotate: ON';
+    }
+
+    function zoomView(delta) {
+      if (zoomLocked) return;
+      cameraRadius = THREE.MathUtils.clamp(cameraRadius - delta, controls.minDistance, controls.maxDistance);
+      document.getElementById('cam-zoom').value = cameraRadius;
+      document.getElementById('cam-zoom-val').textContent = cameraRadius.toFixed(1);
+      applyCameraSettings();
+    }
+
+    function bindRange(id, outputId, formatter, callback) {
+      const el = document.getElementById(id);
+      const out = document.getElementById(outputId);
+      if (!el) return;
+      el.addEventListener('input', () => {
+        if (out) out.textContent = formatter(Number(el.value));
+        callback(Number(el.value));
+      });
+    }
+
+    bindRange('cam-zoom', 'cam-zoom-val', v => v.toFixed(1), v => { cameraRadius = v; applyCameraSettings(); });
+    bindRange('cam-angle', 'cam-angle-val', v => Math.round(v) + '°', v => { cameraAzimuth = v; applyCameraSettings(); });
+    bindRange('cam-height', 'cam-height-val', v => Math.round(v) + '°', v => { cameraElevation = v; applyCameraSettings(); });
+
+    bindRange('car-pos-x', 'car-pos-x-val', v => v.toFixed(1) + ' m', v => applyCarPositionXY(v, roverState.carY));
+    bindRange('car-pos-y', 'car-pos-y-val', v => v.toFixed(1) + ' m', v => applyCarPositionXY(roverState.carX, v));
+    bindRange('vc-car-x', 'vc-car-x-val', v => v.toFixed(1) + ' m', v => applyCarPositionXY(v, roverState.carY));
+    bindRange('vc-car-y', 'vc-car-y-val', v => v.toFixed(1) + ' m', v => applyCarPositionXY(roverState.carX, v));
+
+    bindRange('front-light-pos-x', 'front-light-pos-x-val', v => v.toFixed(2) + ' m', v => applyHeadlightPositionXY(v, lightConfig.frontPosY));
+    bindRange('front-light-pos-y', 'front-light-pos-y-val', v => v.toFixed(2) + ' m', v => applyHeadlightPositionXY(lightConfig.frontPosX, v));
+    bindRange('vc-hl-pos-x', 'vc-hl-pos-x-val', v => v.toFixed(2) + ' m', v => applyHeadlightPositionXY(v, lightConfig.frontPosY));
+    bindRange('vc-hl-pos-y', 'vc-hl-pos-y-val', v => v.toFixed(2) + ' m', v => applyHeadlightPositionXY(lightConfig.frontPosX, v));
+
+    bindRange('car-scale', 'car-scale-val', v => Math.round(v) + '%', v => {
+      if (loadedCarModel && loadedCarModel.userData.baseScale) loadedCarModel.scale.copy(loadedCarModel.userData.baseScale).multiplyScalar(v / 100);
+    });
+    bindRange('car-rotation', 'car-rotation-val', v => Math.round(v) + '°', v => {
+      if (loadedCarModel) loadedCarModel.rotation.y = THREE.MathUtils.degToRad(v);
+    });
+
+    bindRange('front-light-height', 'front-light-height-val', v => v.toFixed(2) + ' m', v => { lightConfig.frontHeight = v; updateLightTransforms(); });
+    bindRange('front-light-width', 'front-light-width-val', v => Math.round(v) + '%', v => { lightConfig.frontWidth = v / 100; rebuildLightRig(); });
+    bindRange('front-light-length', 'front-light-length-val', v => v.toFixed(1) + ' m', v => {
+      lightConfig.frontLength = v;
+      syncHeadlightReachAndAngleUI();
+      rebuildLightRig();
+    });
+    bindRange('front-light-pitch', 'front-light-pitch-val', v => Math.round(v) + '°', v => {
+      lightConfig.frontPitch = v;
+      syncHeadlightReachAndAngleUI();
+      updateLightTransforms();
+    });
+
+    bindRange('vc-beam-reach', 'vc-beam-reach-val', v => v.toFixed(1) + ' m', v => {
+      lightConfig.frontLength = v;
+      syncHeadlightReachAndAngleUI();
+      rebuildLightRig();
+    });
+    bindRange('vc-beam-angle', 'vc-beam-angle-val', v => Math.round(v) + '°', v => {
+      lightConfig.frontPitch = v;
+      syncHeadlightReachAndAngleUI();
+      updateLightTransforms();
+    });
+
+    bindRange('rear-light-height', 'rear-light-height-val', v => v.toFixed(2) + ' m', v => { lightConfig.rearHeight = v; updateLightTransforms(); });
+    bindRange('rear-light-width', 'rear-light-width-val', v => Math.round(v) + '%', v => { lightConfig.rearWidth = v / 100; rebuildLightRig(); });
+    bindRange('rear-light-length', 'rear-light-length-val', v => v.toFixed(1) + ' m', v => { lightConfig.rearLength = v; rebuildLightRig(); });
+    bindRange('rear-light-pitch', 'rear-light-pitch-val', v => Math.round(v) + '°', v => { lightConfig.rearPitch = v; updateLightTransforms(); });
+
+    function resetSettings() {
+      document.getElementById('cam-zoom').value = 5.8; document.getElementById('cam-zoom').dispatchEvent(new Event('input'));
+      document.getElementById('show-road').checked = true;
+      document.getElementById('show-music-card').checked = true;
+      document.getElementById('show-grid').checked = true;
+      document.getElementById('show-path').checked = true;
+      document.getElementById('show-lights').checked = true;
+      syncClockToLiveNow();
+      setSpeedUnit('ms');
+      resetCarPositionAndBeam();
+      rebuildLightRig();
+    }
+
+    function setMode(mode) {
+      roverState.mode = mode;
+      ['P', 'M', 'A', 'R'].forEach(k => document.getElementById('mode-' + k).className = '');
+      if (mode === 'PARK') document.getElementById('mode-P').className = 'active';
+      if (mode === 'MANUAL') document.getElementById('mode-M').className = 'active';
+      if (mode === 'AUTO') document.getElementById('mode-A').className = 'active-auto';
+      if (mode === 'RTH') document.getElementById('mode-R').className = 'active';
+      if (mode === 'PARK') roverState.speed = 0;
+    }
+
+    function toggleSim() {
+      simActive = !simActive;
+      const btn = document.getElementById('sim-btn');
+      btn.textContent = simActive ? 'Simulation: ON' : 'Simulation: OFF';
+      btn.classList.toggle('active', simActive);
+    }
+
+    function toggleHeadlights() {
+      headlightsOn = !headlightsOn;
+      document.getElementById('lights-btn').classList.toggle('active', headlightsOn);
+    }
+
+    function resetCamera() {
+      cameraRadius = 5.8; cameraAzimuth = 35; cameraElevation = 20;
+      controls.target.copy(fittedDefaultTarget);
+      applyCameraSettings();
+    }
+
+    function triggerEstop() {
+      simActive = false;
+      setMode('PARK');
+      roverState.speed = 0;
+    }
+
+    syncZoomLockUI();
+    useLiveGPS();
+
+    // ==========================================
+    // 8. ANIMATION LOOP
+    // ==========================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsedSec = clock.getElapsedTime();
+
+      if (simActive && roverState.mode !== 'PARK') {
+        roverState.speed = 6.2 + Math.sin(elapsedSec * 0.75) * 3.1;
+        roverState.headingDeg = (roverState.headingDeg + dt * 12) % 360;
+      }
+
+      if (musicPlaying) {
+        const track = tracks[currentTrackIdx];
+        if (!(customAudioEl && track.url)) {
+          musicElapsedSec += dt;
+          if (musicElapsedSec >= track.duration) nextTrack();
+        }
+        updateMusicUI();
+      }
+
+      const effectiveSpeed = (roverState.mode === 'PARK') ? 0 : roverState.speed;
+
+      if (effectiveSpeed > 0.05) {
+        const moveStep = effectiveSpeed * dt * 2.5;
+        gridHelper.position.z = (gridHelper.position.z - moveStep * 0.4) % 1;
+        roadTex.offset.y -= moveStep * 0.28;
+        if (detectedWheels.length > 0) {
+          detectedWheels.forEach(w => { w.spinPivot.rotation.x += (effectiveSpeed * dt) / w.radius; });
+        }
+      }
+
+      pathMesh.visible = document.getElementById('show-path').checked;
+      gridHelper.visible = document.getElementById('show-grid').checked;
+      roadGroup.visible = document.getElementById('show-road').checked;
+      document.getElementById('music-card').classList.toggle('hidden', !document.getElementById('show-music-card').checked);
+
+      const lightsOn = headlightsOn && document.getElementById('show-lights').checked && !modelIntroAnimation;
+      lightRigGroup.visible = lightsOn;
+      if (frontHeadlightSpot) frontHeadlightSpot.visible = lightsOn;
+
+      if (modelIntroAnimation && loadedCarModel) {
+        const elapsed = performance.now() - modelIntroAnimation.start;
+        const p = Math.min(1, elapsed / modelIntroAnimation.duration);
+        const eased = 1 - Math.pow(1 - p, 4);
+
+        loadedCarModel.scale.copy(modelIntroAnimation.targetScale).multiplyScalar(0.18 + 0.82 * eased);
+        loadedCarModel.position.y = modelIntroAnimation.targetY + (1 - eased) * 0.65;
+        loadedCarModel.rotation.y = modelIntroAnimation.targetYaw - (1 - eased) * 0.55;
+
+        if (p >= 1) {
+          loadedCarModel.scale.copy(modelIntroAnimation.targetScale);
+          loadedCarModel.position.y = modelIntroAnimation.targetY;
+          loadedCarModel.rotation.y = modelIntroAnimation.targetYaw;
+          modelIntroAnimation = null;
+        }
+      }
+
+      updateUI();
+      updateClockDisplay(false);
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
