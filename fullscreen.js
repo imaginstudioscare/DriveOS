@@ -1,10 +1,15 @@
-function autoFullscreen() {
-  const el = document.documentElement;
-  if (!document.fullscreenElement) {
-    if (el.requestFullscreen) el.requestFullscreen();
-    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+function enterMobileFullscreen() {
+  const docEl = document.documentElement;
+  const isFullscreen = document.fullscreenElement || document.webkitFullscreenElement;
+
+  if (!isFullscreen) {
+    if (docEl.requestFullscreen) {
+      docEl.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    } else if (docEl.webkitRequestFullscreen) {
+      docEl.webkitRequestFullscreen();
+    }
   }
 }
 
-// Triggers fullscreen on the very first touch or click anywhere on the page
-window.addEventListener('pointerdown', autoFullscreen, { once: true });
+// Mobile Chrome strictly requires 'click' (not touchstart/pointerdown) for fullscreen
+window.addEventListener('click', enterMobileFullscreen, true);
