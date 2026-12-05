@@ -20,188 +20,31 @@
       user-select: none;
     }
 
-    body {
+    html, body {
       background-color: #0b0d12;
       color: #f4f4f5;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       overflow: hidden;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
     }
 
     #canvas-container {
-      position: absolute;
+      position: fixed;
       inset: 0;
-      z-index: 1;
-    }
-
-    /* ==========================================
-       DRIVEOS BOOT SCREEN (PHONE / CAR POWER ON)
-    ========================================== */
-    
-   .boot-screen {
-     position: fixed;
-     top: 0;
-     left: 0;
-     width: 100vw;
-     height: 100vh;
-     z-index: 99999;
-     background: #050608;
-     display: flex;
-     flex-direction: column;
-     align-items: center;
-     justify-content: center;
-     transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.8s;
-    }
-
-
-    .boot-screen.fade-out {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .boot-emblem-wrap {
-      position: relative;
-      width: 110px;
-      height: 110px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 28px;
-    }
-
-    .boot-glow-ring {
-      position: absolute;
-      inset: -12px;
-      border-radius: 50%;
-      border: 2px solid rgba(59, 130, 246, 0.2);
-      animation: bootRingPulse 2.4s infinite ease-in-out;
-    }
-
-    @keyframes bootRingPulse {
-      0%, 100% { transform: scale(0.96); opacity: 0.3; border-color: rgba(59, 130, 246, 0.2); }
-      50% { transform: scale(1.06); opacity: 0.85; border-color: rgba(96, 165, 250, 0.7); box-shadow: 0 0 35px rgba(59, 130, 246, 0.35); }
-    }
-
-    .boot-logo-box {
-      width: 84px;
-      height: 84px;
-      background: linear-gradient(135deg, #1e293b, #0f172a);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 24px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-      animation: logoFloat 3s infinite ease-in-out alternate;
-    }
-
-    @keyframes logoFloat {
-      from { transform: translateY(0); }
-      to { transform: translateY(-4px); }
-    }
-
-    .boot-logo-box svg {
-      width: 44px;
-      height: 44px;
-      color: #60a5fa;
-      filter: drop-shadow(0 0 10px rgba(96, 165, 250, 0.6));
-    }
-
-    .boot-title {
-      font-size: 26px;
-      font-weight: 700;
-      letter-spacing: 3.5px;
-      color: #ffffff;
-      margin-bottom: 8px;
-      text-transform: uppercase;
-      opacity: 0;
-      transform: translateY(10px);
-      animation: bootTextIn 0.8s 0.3s forwards cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .boot-subtitle {
-      font-size: 12px;
-      color: #71717a;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      margin-bottom: 42px;
-      opacity: 0;
-      transform: translateY(10px);
-      animation: bootTextIn 0.8s 0.45s forwards cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    @keyframes bootTextIn {
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .boot-progress-container {
-      width: 260px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      align-items: center;
-      opacity: 0;
-      animation: bootTextIn 0.8s 0.6s forwards;
-    }
-
-    .boot-bar-track {
       width: 100%;
-      height: 4px;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 999px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.04);
-    }
-
-    .boot-bar-fill {
       height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, #3b82f6, #60a5fa, #93c5fd);
-      border-radius: 999px;
-      box-shadow: 0 0 16px rgba(59, 130, 246, 0.7);
-      transition: width 0.1s linear;
-    }
-
-    .boot-status-text {
-      font-size: 11.5px;
-      color: #94a3b8;
-      font-variant-numeric: tabular-nums;
-      letter-spacing: 0.6px;
-      height: 16px;
-    }
-
-    .boot-ignition-btn {
-      margin-top: 36px;
-      background: rgba(59, 130, 246, 0.18);
-      border: 1px solid rgba(96, 165, 250, 0.38);
-      color: #dbeafe;
-      padding: 12px 24px;
-      border-radius: 12px;
-      font-size: 13.5px;
-      font-weight: 650;
-      cursor: pointer;
-      display: none;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-      box-shadow: 0 0 25px rgba(59, 130, 246, 0.25);
-    }
-
-    .boot-ignition-btn:hover {
-      background: rgba(59, 130, 246, 0.32);
-      transform: translateY(-2px);
+      z-index: 1;
     }
 
     /* Main UI Elements */
     .app-main-ui {
-      opacity: 0;
-      transition: opacity 0.8s ease;
-      pointer-events: none;
-    }
-    .app-main-ui.active {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       opacity: 1;
+      transition: opacity 0.4s ease;
       pointer-events: auto;
     }
 
@@ -580,8 +423,8 @@
     .settings-overlay {
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       z-index: 9999;
       background: rgba(0, 0, 0, 0.28);
       display: none;
@@ -593,9 +436,9 @@
 
     .settings-panel {
       width: 460px;
-      max-width: calc(100vw - 32px);
+      max-width: calc(100% - 32px);
       height: 100%;
-      max-height: calc(100vh - 32px);
+      max-height: calc(100% - 32px);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -1014,8 +857,8 @@
     .vehicle-ctrl-overlay.open { display: flex; }
 
     .vehicle-ctrl-card {
-      width: min(520px, calc(100vw - 36px));
-      max-height: min(540px, calc(100vh - 40px));
+      width: min(520px, calc(100% - 36px));
+      max-height: min(540px, calc(100% - 40px));
       overflow: auto;
       padding: 22px;
       color: #f4f7ff;
@@ -1303,37 +1146,8 @@
 </head>
 <body>
 
-  <!-- ==========================================
-       DRIVEOS BOOT SCREEN (POWER ON SEQUENCE)
-  ========================================== -->
-  <div class="boot-screen" id="boot-screen">
-    <div class="boot-emblem-wrap">
-      <div class="boot-glow-ring"></div>
-      <div class="boot-logo-box">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 17h14v-5l-2.2-5.2A2 2 0 0 0 15 5.5H9a2 2 0 0 0-1.8 1.3L5 12v5z"/>
-          <circle cx="7.5" cy="17.5" r="1.5"/>
-          <circle cx="16.5" cy="17.5" r="1.5"/>
-        </svg>
-      </div>
-    </div>
-    <div class="boot-title">DriveOS</div>
-    <div class="boot-subtitle">Wagon R Infotainment Kernel v4.2</div>
-
-    <div class="boot-progress-container">
-      <div class="boot-bar-track">
-        <div class="boot-bar-fill" id="boot-bar-fill"></div>
-      </div>
-      <div class="boot-status-text" id="boot-status-text">Initializing Secure Bootloader…</div>
-    </div>
-
-    <button class="boot-ignition-btn" id="boot-ignition-btn" onclick="startBootSequence()">
-      <span>Start Ignition Sequence</span>
-    </button>
-  </div>
-
   <!-- 3D Viewport & Main Infotainment UI -->
-  <div class="app-main-ui" id="app-main-ui">
+  <div class="app-main-ui active" id="app-main-ui">
     <div id="canvas-container"></div>
 
     <!-- Top FSD Status Pill -->
@@ -1578,7 +1392,7 @@
               <div class="action-grid-3">
                 <button class="settings-pill-btn primary" onclick="useLiveGPS()">Start Live GPS</button>
                 <button class="settings-pill-btn" onclick="document.getElementById('audio-file-input').click()">Load Audio</button>
-                <button class="settings-pill-btn" onclick="rebootDriveOS()">Reboot OS</button>
+                <button class="settings-pill-btn" onclick="rebootDriveOS()">Reset UI State</button>
               </div>
               <div class="settings-hint" id="gps-status-badge">GPS active. Real-time vehicle speed is calculated directly from satellite telemetry.</div>
             </div>
@@ -1680,6 +1494,7 @@
 
       </section>
     </div>
+  </div>
 
   <!-- Three.js, OrbitControls & GLTFLoader from CDN -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -1688,107 +1503,7 @@
 
   <script>
     // ==========================================
-    // 1. DRIVEOS BOOT & AUDIO CHIME SEQUENCE
-    // ==========================================
-    let audioCtx = null;
-
-    function playStartupChime() {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-
-        const now = audioCtx.currentTime;
-        const osc1 = audioCtx.createOscillator();
-        const osc2 = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-
-        osc1.type = 'sine';
-        osc2.type = 'triangle';
-
-        osc1.frequency.setValueAtTime(130.81, now);
-        osc1.frequency.exponentialRampToValueAtTime(261.63, now + 1.2);
-
-        osc2.frequency.setValueAtTime(196.00, now);
-        osc2.frequency.exponentialRampToValueAtTime(523.25, now + 1.4);
-
-        gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.22, now + 0.3);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.2);
-
-        osc1.connect(gain);
-        osc2.connect(gain);
-        gain.connect(audioCtx.destination);
-
-        osc1.start(now);
-        osc2.start(now);
-        osc1.stop(now + 2.3);
-        osc2.stop(now + 2.3);
-      } catch (e) {
-        console.log('Audio context autoplay prevented or unavailable.');
-      }
-    }
-
-    const bootSteps = [
-      { p: 12, text: 'Initializing DriveOS Microkernel v4.2…' },
-      { p: 32, text: 'Mounting Encrypted Storage & Telemetry…' },
-      { p: 58, text: 'Establishing Satellite GPS Lock & Sensor Array…' },
-      { p: 84, text: 'Calibrating PBR Shaders & WebGL Viewport…' },
-      { p: 100, text: 'DriveOS Kernel Ready. Powering Infotainment…' }
-    ];
-
-    let bootStarted = false;
-
-    function startBootSequence() {
-      if (bootStarted) return;
-      bootStarted = true;
-      document.getElementById('boot-ignition-btn').style.display = 'none';
-
-      playStartupChime();
-
-      let currentStep = 0;
-      let progress = 0;
-      const fill = document.getElementById('boot-bar-fill');
-      const status = document.getElementById('boot-status-text');
-
-      const interval = setInterval(() => {
-        progress += 1.8;
-        if (progress > bootSteps[currentStep].p && currentStep < bootSteps.length - 1) {
-          currentStep++;
-        }
-        status.textContent = bootSteps[currentStep].text;
-        fill.style.width = Math.min(100, progress) + '%';
-
-        if (progress >= 100) {
-          clearInterval(interval);
-          setTimeout(() => {
-            document.getElementById('boot-screen').classList.add('fade-out');
-            document.getElementById('app-main-ui').classList.add('active');
-          }, 350);
-        }
-      }, 35);
-    }
-
-    function rebootDriveOS() {
-      bootStarted = false;
-      document.getElementById('app-main-ui').classList.remove('active');
-      const boot = document.getElementById('boot-screen');
-      boot.classList.remove('fade-out');
-      document.getElementById('boot-bar-fill').style.width = '0%';
-      document.getElementById('boot-status-text').textContent = 'Ready for Ignition Sequence';
-      document.getElementById('boot-ignition-btn').style.display = 'inline-flex';
-    }
-
-    window.addEventListener('load', () => {
-      setTimeout(() => {
-        if (!bootStarted) {
-          document.getElementById('boot-ignition-btn').style.display = 'inline-flex';
-          document.getElementById('boot-status-text').textContent = 'Tap Ignition Button to Boot DriveOS';
-        }
-      }, 400);
-    });
-
-    // ==========================================
-    // 2. STATE, CLOCK, SPEED UNIT & CAR POSITION
+    // 1. STATE, CLOCK, SPEED UNIT & CAR POSITION
     // ==========================================
     let simActive = false;
     let headlightsOn = true;
@@ -1827,6 +1542,15 @@
       rearLength: 1.6,
       rearPitch: -4
     };
+
+    function rebootDriveOS() {
+      simActive = false;
+      setMode('AUTO');
+      roverState.speed = 0;
+      resetCamera();
+      resetCarPositionAndBeam();
+      closeSettings();
+    }
 
     function getAdjustedDate() {
       return new Date(Date.now() + clockState.offsetMs);
@@ -1920,7 +1644,7 @@
     }
 
     // ==========================================
-    // 3. MUSIC PLAYER ENGINE
+    // 2. MUSIC PLAYER ENGINE
     // ==========================================
     const tracks = [
       { title: 'Midnight Highway', artist: 'DriveOS Spatial Audio', duration: 204, freq: 220 },
@@ -2040,25 +1764,50 @@
     updateMusicUI();
 
     // ==========================================
-    // 4. THREE.JS SCENE, PBR & MIDNIGHT BLUE STUDIO
+    // 3. THREE.JS SCENE, PBR & MIDNIGHT BLUE STUDIO
     // ==========================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0e1014);
     scene.fog = new THREE.FogExp2(0x0e1014, 0.022);
 
-    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.05, 120);
+    const getViewportSize = () => {
+      const rect = container.getBoundingClientRect();
+      return {
+        w: Math.max(1, Math.round(rect.width || window.innerWidth || document.documentElement.clientWidth)),
+        h: Math.max(1, Math.round(rect.height || window.innerHeight || document.documentElement.clientHeight))
+      };
+    };
+
+    const initSize = getViewportSize();
+    const camera = new THREE.PerspectiveCamera(45, initSize.w / initSize.h, 0.05, 120);
     camera.position.set(3.4, 2.0, 4.8);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(initSize.w, initSize.h, false);
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.78;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
+
+    function handleViewportResize() {
+      const { w, h } = getViewportSize();
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h, false);
+    }
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(handleViewportResize).observe(container);
+    }
+    window.addEventListener('resize', handleViewportResize);
+    window.addEventListener('orientationchange', () => setTimeout(handleViewportResize, 120));
+    requestAnimationFrame(handleViewportResize);
+    setTimeout(handleViewportResize, 250);
 
     function createStudioEnvironment(renderer) {
       const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -2256,7 +2005,7 @@
     roadGroup.add(roadMesh);
 
     // ==========================================
-    // 5. REAL GPS SPEEDOMETER ENGINE
+    // 4. REAL GPS SPEEDOMETER ENGINE
     // ==========================================
     const gpsState = {
       userLat: null,
@@ -2340,7 +2089,7 @@
     }
 
     // ==========================================
-    // 6. 3D WAGON R GLB LOADER & LIGHTS
+    // 5. 3D WAGON R GLB LOADER & LIGHTS
     // ==========================================
     const roverGroup = new THREE.Group();
     scene.add(roverGroup);
@@ -2869,7 +2618,7 @@
     scene.add(pathMesh);
 
     // ==========================================
-    // 7. UI & SETTINGS CONTROLS
+    // 6. UI & SETTINGS CONTROLS
     // ==========================================
     function updateUI() {
       const displaySpeed = speedUnit === 'kmh' ? roverState.speed * 3.6 : roverState.speed;
@@ -3050,7 +2799,7 @@
     useLiveGPS();
 
     // ==========================================
-    // 8. ANIMATION LOOP
+    // 7. ANIMATION LOOP
     // ==========================================
     const clock = new THREE.Clock();
 
@@ -3116,12 +2865,6 @@
       controls.update();
       renderer.render(scene, camera);
     }
-
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
 
     animate();
   </script>
